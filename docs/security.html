@@ -35,6 +35,7 @@
         <div class="nav">
           <a href="structure.html" data-id="structure">Project structure</a>
           <a href="config.html" data-id="config">Configuration</a>
+          <a href="http.html" data-id="http">HTTP</a>
           <a href="url.html" data-id="url">URLs</a>
           <a href="view.html" data-id="view">Views</a>
           <a href="templates.html" data-id="templates">Templates</a>
@@ -76,9 +77,9 @@
       <h1>Security</h1>
       <ul>
         <li>Path traversal protection for static files & templates</li>
-        <li>HTTP request validation (method, URI, headers, body size)</li>
+        <li>HTTP request validation (method, URI, headers, body size) — see <a href="http.html">HTTP</a></li>
         <li>Header size and count limits (64&nbsp;KiB / 100 headers)</li>
-        <li><code>Transfer-Encoding: chunked</code> is rejected (501) until a complete decoder exists</li>
+        <li>Chunked bodies are decoded by <code>hyper</code> and still capped at 10&nbsp;MiB</li>
         <li>Safe file joins under configured roots</li>
         <li>Correct response headers</li>
       </ul>

@@ -35,6 +35,7 @@
         <div class="nav">
           <a href="structure.html" data-id="structure">Project structure</a>
           <a href="config.html" data-id="config">Configuration</a>
+          <a href="http.html" data-id="http">HTTP</a>
           <a href="url.html" data-id="url">URLs</a>
           <a href="view.html" data-id="view">Views</a>
           <a href="templates.html" data-id="templates">Templates</a>
@@ -75,7 +76,7 @@
 
       <h1>Performance</h1>
       <p>OOO caches parsed config and compiled templates, and serves concurrent connections.</p>
-      <p>Request parsing reads the socket in buffer chunks and scans for the header terminator in that buffer. It does not read one byte at a time. Path, headers, and body are copied once into the owned <code>Request</code> the handler receives. HTTP/1.1 connections stay open for more requests unless the client sends <code>Connection: close</code> (capped at 128 requests per connection).</p>
+      <p><code>hyper</code> parses requests on Tokio tasks. Path, headers, and body are copied once into the owned <code>Request</code> the handler receives. HTTP/1.1 keep-alive stays open unless the client sends <code>Connection: close</code>. See <a href="http.html">HTTP</a>.</p>
       <p>YAML config is parsed once at startup. That path is not the hot path; a small YAML subset is intentional.</p>
       <pre><code>cargo test --test perf_harness -- --nocapture</code></pre>
       <p>Measures RPS, average / P95 / P99 latency, static latency, and startup.</p>

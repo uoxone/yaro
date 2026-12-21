@@ -1,4 +1,4 @@
-//! HTTP/1.1 request parsing, response building, and TCP server.
+//! HTTP/1.1 server: hyper parses and writes the protocol; OOO handlers stay sync.
 
 pub mod error_page;
 mod request;

@@ -10,7 +10,7 @@
         "rust",
         "framework"
       ],
-      "summary": "OOO is a full-stack web framework in pure Rust with zero external crates. Chat: t.me/ooo_framework.",
+      "summary": "OOO is a full-stack web framework in Rust. HTTP is served with hyper. Chat: t.me/ooo_framework.",
       "section": "Start"
     },
     {
@@ -64,6 +64,22 @@
         "template"
       ],
       "summary": "YAML subset for host, port, static files, templates, and optional i18n; parsed once at startup.",
+      "section": "Guide"
+    },
+    {
+      "id": "http",
+      "title": "HTTP",
+      "href": "http.html",
+      "tags": [
+        "http",
+        "server",
+        "request",
+        "response",
+        "keep-alive",
+        "hyper",
+        "tokio"
+      ],
+      "summary": "HTTP/1.1 server on hyper and tokio: parse requests, write responses, keep-alive.",
       "section": "Guide"
     },
     {
@@ -231,7 +247,7 @@
         "tests",
         "docs"
       ],
-      "summary": "Rules for AI agents: zero deps, scaffold shape, tests only under tests/, docs on every change.",
+      "summary": "Rules for AI agents: crates only with human permission, scaffold shape, tests only under tests/, docs on every change.",
       "section": "Quality"
     }
   ]

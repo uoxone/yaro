@@ -35,6 +35,7 @@
         <div class="nav">
           <a href="structure.html" data-id="structure">Project structure</a>
           <a href="config.html" data-id="config">Configuration</a>
+          <a href="http.html" data-id="http">HTTP</a>
           <a href="url.html" data-id="url">URLs</a>
           <a href="view.html" data-id="view">Views</a>
           <a href="templates.html" data-id="templates">Templates</a>
@@ -75,15 +76,15 @@
 
       <div class="hero">
         <p class="brand">OOO</p>
-        <p class="lead">Full-stack web framework in pure Rust. Zero crates. YAML config. Ship a binary.</p>
+        <p class="lead">Full-stack web framework in pure Rust. YAML config. Ship a binary.</p>
       </div>
-      <p class="deck">Edition — high performance · zero dependencies</p>
-      <p>OOO gives you a custom HTTP server, router, template engine, static files, and CLI — all from the Rust standard library.</p>
+      <p class="deck">Edition — high performance · hyper HTTP</p>
+      <p>OOO serves HTTP with <code>hyper</code> and Tokio, and keeps its own router, template engine, static files, and CLI. See <a href="http.html">HTTP</a>.</p>
       <p>Questions? Come chat in the Telegram group: <a href="https://t.me/ooo_framework" target="_blank" rel="noopener">t.me/ooo_framework</a>.</p>
       <div class="grid">
         <div class="card"><strong>Fast by design</strong><span>Minimal allocations, cached YAML & templates, concurrent connections.</span></div>
         <div class="card"><strong>Simple DX</strong><span>Three commands: create, run, build.</span></div>
-        <div class="card"><strong>Zero deps</strong><span>No third-party crates on the server.</span></div>
+        <div class="card"><strong>Hyper HTTP</strong><span>Standard Tokio + hyper server stack.</span></div>
         <div class="card"><strong>Honest perf</strong><span>No Bun claims without paired benchmarks.</span></div>
       </div>
 

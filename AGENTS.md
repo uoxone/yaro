@@ -7,13 +7,13 @@ Follow these before writing or editing code.
 
 OOO is a **high-performance full-stack web framework in pure Rust**.
 
-- Zero external crates / no third-party libraries
+- Default: stdlib + custom code. Add a crate only when the human explicitly allows it
 - YAML config, custom HTTP / router / templates / CLI
 - Compete with Bun.js on measurable speed — **never claim superiority without paired reproducible benchmarks**
 
 ## Hard constraints
 
-1. **No external dependencies.** Keep `Cargo.toml` `[dependencies]` empty. Stdlib + custom code only.
+1. **Crates follow the human.** Default is no external dependencies: keep `Cargo.toml` `[dependencies]` empty and use stdlib + custom code. Add, keep, or remove a crate only when the human says so in the current task (for example: use this library / do not use libraries / I allow this crate / I do not allow this crate). Do not add a crate on your own.
 2. **Do not break the scaffold project shape** used by `ooo create project` and app development:
 
 ```text
@@ -44,7 +44,7 @@ When you **add or edit** framework code, you MUST do all of the following in the
 ### 1) Tests
 
 - **All tests live under `tests/` only.** Do not add `#[cfg(test)]` modules or `#[test]` functions inside `src/`.
-- Use Rust’s built-in `#[test]` in `tests/*.rs` — no external test crates.
+- Use Rust’s built-in `#[test]` in `tests/*.rs`. Add a test crate only when the human explicitly allows it.
 - Cover the changed behavior (unit and/or integration) through the crate’s public API.
 - For security-sensitive paths (static files, templates, HTTP parsing): add/keep security tests under `tests/`.
 - Run `cargo test` and fix failures before finishing.
@@ -77,8 +77,8 @@ Measure with `cargo test --test perf_harness -- --nocapture` (and release builds
 ## Code style
 
 ```rust
-// ❌ BAD — abstraction for its own sake, extra deps mindset
-// ✅ GOOD — small function, explicit types, std only
+// ❌ BAD — abstraction for its own sake, extra deps without permission
+// ✅ GOOD — small function, explicit types, std by default
 
 fn mime_from_path(path: &Path) -> &'static str { /* extension match */ }
 ```
@@ -110,7 +110,7 @@ build/<name>/
 
 ## What not to do
 
-- Do not install crates (`cargo add`, rewriting deps)
+- Do not install crates (`cargo add`, rewriting deps) unless the human explicitly allows that crate in the current task
 - Do not restructure user projects away from the YAML + `template/` + `public/` model
 - Do not skip tests or docs “to save time”
 - Do not put tests inside `src/` (`#[cfg(test)]` / inline `#[test]` are forbidden)
@@ -125,4 +125,4 @@ A change is complete only when:
 2. `cargo test` passes (including new/updated tests under `tests/` only)
 3. `docs/` + `search.json` reflect the change
 4. Scaffold / create-project structure is preserved
-5. No new external dependencies were introduced
+5. Dependencies match the human’s instruction: none added by default; only crates they explicitly allowed

@@ -1,14 +1,14 @@
-//! HTTP/1.1 request parsing from a buffered reader.
+//! Parse one HTTP/1.1 request from a buffered reader.
 
 use std::collections::HashMap;
 use std::fmt;
 use std::io::{self, BufRead, BufReader};
 use std::net::TcpStream;
 
-const MAX_HEADER_SIZE: usize = 64 * 1024;
-const MAX_HEADERS: usize = 100;
-const MAX_BODY_SIZE: usize = 10 * 1024 * 1024;
-const MAX_URI_LEN: usize = 8192;
+pub(crate) const MAX_HEADER_SIZE: usize = 64 * 1024;
+pub(crate) const MAX_HEADERS: usize = 100;
+pub(crate) const MAX_BODY_SIZE: usize = 10 * 1024 * 1024;
+pub(crate) const MAX_URI_LEN: usize = 8192;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
@@ -187,69 +187,28 @@ impl Request {
     }
 }
 
+/// Read until the blank line that ends the header block.
+/// `Ok(false)` means the peer closed before sending any bytes.
 fn read_headers<R: BufRead>(reader: &mut R, buf: &mut Vec<u8>, max: usize) -> Result<bool, Error> {
     buf.clear();
     loop {
-        let incoming = reader
-            .fill_buf()
+        let n = reader
+            .read_until(b'\n', buf)
             .map_err(|e| err(format!("read error: {}", e), 400))?;
-        if incoming.is_empty() {
+        if n == 0 {
             return if buf.is_empty() {
                 Ok(false)
             } else {
                 Err(err("unexpected eof", 400))
             };
         }
-        match terminator_in(buf, incoming) {
-            Some(n) => {
-                if buf.len() + n > max {
-                    return Err(err("headers too large", 431));
-                }
-                buf.extend_from_slice(&incoming[..n]);
-                reader.consume(n);
-                return Ok(true);
-            }
-            None => {
-                if buf.len() + incoming.len() > max {
-                    return Err(err("headers too large", 431));
-                }
-                let n = incoming.len();
-                buf.extend_from_slice(incoming);
-                reader.consume(n);
-            }
+        if buf.len() > max {
+            return Err(err("headers too large", 431));
+        }
+        if buf.ends_with(b"\r\n\r\n") || buf.ends_with(b"\n\n") {
+            return Ok(true);
         }
     }
-}
-
-fn header_block_end(buf: &[u8]) -> Option<usize> {
-    buf.windows(4)
-        .position(|w| w == b"\r\n\r\n")
-        .map(|i| i + 4)
-        .or_else(|| buf.windows(2).position(|w| w == b"\n\n").map(|i| i + 2))
-}
-
-/// How many bytes of `next` finish the header block, including overlap with `prefix`.
-fn terminator_in(prefix: &[u8], next: &[u8]) -> Option<usize> {
-    let overlap = prefix.len().min(3);
-    let mut edge = [0u8; 7];
-    let mut n = 0;
-    for &b in &prefix[prefix.len() - overlap..] {
-        edge[n] = b;
-        n += 1;
-    }
-    let extra = next.len().min(4);
-    edge[n..n + extra].copy_from_slice(&next[..extra]);
-    n += extra;
-    if let Some(end) = header_block_end(&edge[..n]) {
-        let from_next = end.saturating_sub(overlap);
-        if from_next > 0 && from_next <= extra {
-            return Some(from_next);
-        }
-        if from_next == 0 && header_block_end(prefix).is_some() {
-            return Some(0);
-        }
-    }
-    header_block_end(next)
 }
 
 fn find_line_end(buf: &[u8]) -> Option<usize> {

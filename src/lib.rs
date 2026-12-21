@@ -1,4 +1,4 @@
-//! OOO — high-performance full-stack web framework (zero external deps).
+//! OOO — high-performance full-stack web framework. HTTP is served with hyper.
 
 pub mod app;
 pub mod cli;
@@ -16,4 +16,4 @@ pub use config::Config;
 pub use http::{Method, Request, Response, Server};
 pub use i18n::{Catalog, I18nConfig};
 pub use router::Router;
-pub use yaml::{parse as parse_yaml, Value};
+pub use yaml::{Value, parse as parse_yaml};

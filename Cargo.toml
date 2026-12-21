@@ -1,6 +1,6 @@
 [package]
 name = "ooo"
-description = "High-performance full-stack web framework in pure Rust (zero external crates)."
+description = "High-performance full-stack web framework in Rust. HTTP server on hyper."
 version = "0.0.4"
 edition = "2024"
 license = "MIT OR Apache-2.0"
@@ -12,6 +12,10 @@ categories = ["web-programming::http-server"]
 exclude = ["docs", "docs/**"]
 
 [dependencies]
+http-body-util = "0.1"
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "macros", "time"] }
 
 [[bin]]
 name = "ooo"

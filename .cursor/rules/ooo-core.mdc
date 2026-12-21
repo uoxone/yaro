@@ -1,5 +1,5 @@
 ---
-description: OOO core agent rules — zero deps, tests, docs, scaffold shape, performance
+description: OOO core agent rules — crates only with human permission, tests, docs, scaffold shape, performance
 alwaysApply: true
 ---
 
@@ -9,7 +9,7 @@ Read and obey root `AGENTS.md` on every task.
 
 ## Non-negotiable
 
-- Zero crates: keep `[dependencies]` empty
+- Crates only with explicit human permission in the current task; otherwise keep `[dependencies]` empty
 - Preserve scaffold:
 
 ```text

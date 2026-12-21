@@ -32,7 +32,7 @@
 - [x] Agent rules (`AGENTS.md`, `.cursor/rules/`)
 
 ## Agent gate (every PR / task)
-- [ ] No new crates
+- [ ] No new crates unless the human explicitly allowed them
 - [ ] Scaffold shape preserved
 - [ ] Tests added/updated + `cargo test` green
 - [ ] Docs HTML + `search.json` updated

@@ -110,3 +110,25 @@ fn parse_across_one_byte_reads() {
     assert_eq!(req.path, "/split");
     assert_eq!(req.header("host"), Some("localhost"));
 }
+
+#[test]
+fn parse_lf_only_headers() {
+    let req = parse("GET /lf HTTP/1.1\nHost: localhost\n\n").unwrap();
+    assert_eq!(req.path, "/lf");
+    assert_eq!(req.header("host"), Some("localhost"));
+}
+
+#[test]
+fn reject_truncated_headers() {
+    let err = parse("GET / HTTP/1.1\r\nHost: localhost\r\n").unwrap_err();
+    assert_eq!(err.status, 400);
+}
+
+#[test]
+fn reject_headers_over_64kib() {
+    let mut raw = String::from("GET / HTTP/1.1\r\nHost: x\r\nX-Big: ");
+    raw.push_str(&"a".repeat(70 * 1024));
+    raw.push_str("\r\n\r\n");
+    let err = parse(&raw).unwrap_err();
+    assert_eq!(err.status, 431);
+}

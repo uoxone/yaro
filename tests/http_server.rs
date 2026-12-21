@@ -76,3 +76,33 @@ fn http11_keep_alive_two_requests() {
     server.stop();
     let _ = handle.join();
 }
+
+#[test]
+fn chunked_post_body_reaches_handler() {
+    let addr = free_addr();
+    let handler: Handler = Arc::new(|req| Response::text(200, String::from_utf8_lossy(&req.body)));
+    let server = Arc::new(Server::new(addr.clone(), handler));
+    let handle = server.spawn();
+
+    for _ in 0..50 {
+        if TcpStream::connect(&addr).is_ok() {
+            break;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+
+    let mut stream = TcpStream::connect(&addr).unwrap();
+    stream
+        .write_all(
+            b"POST / HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n5\r\nhello\r\n0\r\n\r\n",
+        )
+        .unwrap();
+    let mut buf = Vec::new();
+    stream.read_to_end(&mut buf).unwrap();
+    let body = String::from_utf8_lossy(&buf);
+    assert!(body.contains("200 OK"), "chunked response: {}", body);
+    assert!(body.contains("hello"), "chunked body missing: {}", body);
+
+    server.stop();
+    let _ = handle.join();
+}

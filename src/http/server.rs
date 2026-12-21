@@ -1,15 +1,22 @@
-//! Concurrent TCP HTTP server using one thread per connection.
+//! HTTP/1.1 server on hyper + tokio.
 
-use super::request::{Error as RequestError, Request};
+use super::request::{
+    Error as RequestError, MAX_BODY_SIZE, MAX_HEADER_SIZE, MAX_HEADERS, MAX_URI_LEN, Method,
+    Request,
+};
 use super::response::Response;
-use std::io::{BufReader, Write};
-use std::net::{TcpListener, TcpStream};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use http_body_util::{BodyExt, Full, LengthLimitError, Limited};
+use hyper::body::{Bytes, Incoming};
+use hyper::server::conn::http1;
+use hyper::service::service_fn;
+use hyper_util::rt::TokioIo;
+use std::collections::HashMap;
+use std::convert::Infallible;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
-
-const MAX_KEEP_ALIVE: usize = 128;
+use tokio::net::TcpListener;
 
 pub type Handler = Arc<dyn Fn(Request) -> Response + Send + Sync + 'static>;
 
@@ -36,30 +43,43 @@ impl Server {
 
     /// Bind and serve until [`Server::stop`] is called or the listener fails.
     pub fn serve(&self) -> Result<(), std::io::Error> {
-        let listener = TcpListener::bind(&self.addr)?;
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .enable_io()
+            .enable_time()
+            .build()?;
+        runtime.block_on(self.serve_async())
+    }
+
+    async fn serve_async(&self) -> Result<(), std::io::Error> {
+        let listener = TcpListener::bind(&self.addr).await?;
         self.running.store(true, Ordering::SeqCst);
-        listener.set_nonblocking(true)?;
 
         while self.running.load(Ordering::SeqCst) {
-            match listener.accept() {
-                Ok((stream, _)) => {
+            match tokio::time::timeout(Duration::from_millis(100), listener.accept()).await {
+                Ok(Ok((stream, _))) => {
                     let handler = Arc::clone(&self.handler);
                     let active = Arc::clone(&self.active);
                     active.fetch_add(1, Ordering::SeqCst);
-                    thread::spawn(move || {
-                        handle_connection(stream, handler);
+                    tokio::spawn(async move {
+                        let io = TokioIo::new(stream);
+                        let service = service_fn(move |req| {
+                            let handler = Arc::clone(&handler);
+                            async move { Ok::<_, Infallible>(serve_request(req, handler).await) }
+                        });
+                        let conn = http1::Builder::new()
+                            .max_headers(MAX_HEADERS)
+                            .serve_connection(io, service);
+                        let _ = conn.await;
                         active.fetch_sub(1, Ordering::SeqCst);
                     });
                 }
-                Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                    thread::sleep(Duration::from_millis(5));
-                }
-                Err(e) => {
+                Ok(Err(e)) => {
                     if self.running.load(Ordering::SeqCst) {
                         return Err(e);
                     }
                     break;
                 }
+                Err(_) => {}
             }
         }
         Ok(())
@@ -84,52 +104,137 @@ impl Server {
     }
 }
 
-fn handle_connection(stream: TcpStream, handler: Handler) {
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(30)));
-    let _ = stream.set_write_timeout(Some(Duration::from_secs(30)));
-    let _ = stream.set_nodelay(true);
-
-    let mut reader = BufReader::new(stream);
-    let mut scratch = Vec::with_capacity(1024);
-
-    for _ in 0..MAX_KEEP_ALIVE {
-        let req = match Request::from_reader_buf(&mut reader, &mut scratch) {
-            Ok(None) => break,
-            Ok(Some(req)) => req,
-            Err(RequestError { status, .. }) => {
-                let mut res = super::error_page::html(status);
-                res.set_connection(false);
-                let _ = write_ignore_disconnect(reader.get_mut(), &res);
-                break;
-            }
-        };
-
-        let keep = req.keep_alive();
-        let mut response =
-            match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handler(req))) {
+async fn serve_request(
+    req: hyper::Request<Incoming>,
+    handler: Handler,
+) -> hyper::Response<Full<Bytes>> {
+    match to_ooo_request(req).await {
+        Ok(req) => {
+            let keep = req.keep_alive();
+            let mut response = match tokio::task::spawn_blocking(move || {
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handler(req)))
+                    .unwrap_or_else(|_| Response::internal_error())
+            })
+            .await
+            {
                 Ok(res) => res,
                 Err(_) => Response::internal_error(),
             };
-        response.set_connection(keep);
-
-        if write_ignore_disconnect(reader.get_mut(), &response).is_err() {
-            break;
+            response.set_connection(keep);
+            to_hyper_response(response)
         }
-        if !keep {
-            break;
+        Err(err) => {
+            let mut res = super::error_page::html(err.status);
+            res.set_connection(false);
+            to_hyper_response(res)
         }
     }
 }
 
-fn write_ignore_disconnect(stream: &mut TcpStream, response: &Response) -> Result<(), ()> {
-    match response.write_to(stream) {
-        Ok(()) => Ok(()),
-        Err(e) => match e.kind() {
-            std::io::ErrorKind::BrokenPipe | std::io::ErrorKind::ConnectionReset => Err(()),
-            _ => {
-                let _ = writeln!(std::io::stderr(), "ooo: write error: {}", e);
-                Err(())
-            }
-        },
+async fn to_ooo_request(req: hyper::Request<Incoming>) -> Result<Request, RequestError> {
+    let method = Method::parse(req.method().as_str()).ok_or_else(|| RequestError {
+        message: format!("unsupported method: {}", req.method()),
+        status: 405,
+    })?;
+
+    let path = req.uri().path().to_string();
+    let query = req.uri().query().unwrap_or("").to_string();
+    if path.len() + query.len() > MAX_URI_LEN {
+        return Err(RequestError {
+            message: "URI too long".into(),
+            status: 414,
+        });
     }
+    if path.bytes().any(|b| b < 0x20 || b == 0x7f) {
+        return Err(RequestError {
+            message: "invalid characters in URI".into(),
+            status: 400,
+        });
+    }
+
+    let version = match req.version() {
+        hyper::Version::HTTP_10 => "HTTP/1.0",
+        hyper::Version::HTTP_11 => "HTTP/1.1",
+        _ => "HTTP/1.1",
+    }
+    .to_string();
+
+    let mut headers = HashMap::new();
+    let mut header_bytes = 0usize;
+    for (name, value) in req.headers() {
+        if headers.len() >= MAX_HEADERS {
+            return Err(RequestError {
+                message: "too many headers".into(),
+                status: 431,
+            });
+        }
+        let value = value.to_str().map_err(|_| RequestError {
+            message: "malformed header".into(),
+            status: 400,
+        })?;
+        header_bytes += name.as_str().len() + value.len();
+        if header_bytes > MAX_HEADER_SIZE {
+            return Err(RequestError {
+                message: "headers too large".into(),
+                status: 431,
+            });
+        }
+        headers.insert(name.as_str().to_string(), value.to_string());
+    }
+
+    let collected = Limited::new(req.into_body(), MAX_BODY_SIZE)
+        .collect()
+        .await
+        .map_err(|e| {
+            if e.downcast_ref::<LengthLimitError>().is_some() {
+                RequestError {
+                    message: "body too large".into(),
+                    status: 413,
+                }
+            } else {
+                RequestError {
+                    message: format!("failed to read body: {}", e),
+                    status: 400,
+                }
+            }
+        })?;
+
+    Ok(Request {
+        method,
+        path,
+        query,
+        version,
+        headers,
+        body: collected.to_bytes().to_vec(),
+    })
+}
+
+fn to_hyper_response(res: Response) -> hyper::Response<Full<Bytes>> {
+    let mut builder = hyper::Response::builder().status(res.status);
+    let mut has_server = false;
+    let mut has_length = false;
+    for (name, value) in &res.headers {
+        if name.eq_ignore_ascii_case("Server") {
+            has_server = true;
+        }
+        if name.eq_ignore_ascii_case("Content-Length") {
+            has_length = true;
+        }
+        builder = builder.header(name.as_str(), value.as_str());
+    }
+    if !has_length {
+        builder = builder.header("Content-Length", res.body.len().to_string());
+    }
+    if !has_server {
+        builder = builder.header("Server", "OOO");
+    }
+    builder
+        .body(Full::new(Bytes::from(res.body)))
+        .unwrap_or_else(|_| {
+            hyper::Response::builder()
+                .status(500)
+                .header("Server", "OOO")
+                .body(Full::new(Bytes::from_static(b"Internal Server Error")))
+                .expect("static 500 response")
+        })
 }
