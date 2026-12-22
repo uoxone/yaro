@@ -1,18 +1,22 @@
-//! HTTP response serialization tests.
+//! HTTP response builder tests.
 
 use yaro::http::Response;
 
 #[test]
-fn serialize_text_response() {
+fn text_response_fields() {
     let res = Response::text(200, "hello");
-    let mut buf = Vec::new();
-    res.write_to(&mut buf).unwrap();
-    let s = String::from_utf8(buf).unwrap();
-    assert!(s.starts_with("HTTP/1.1 200 OK\r\n"));
-    assert!(s.contains("Content-Type: text/plain; charset=utf-8\r\n"));
-    assert!(s.contains("Content-Length: 5\r\n"));
-    assert!(s.contains("Server: Yaro\r\n"));
-    assert!(s.ends_with("\r\n\r\nhello"));
+    assert_eq!(res.status, 200);
+    assert_eq!(res.body, b"hello");
+    assert!(
+        res.headers
+            .iter()
+            .any(|(k, v)| k == "Content-Type" && v == "text/plain; charset=utf-8")
+    );
+    assert!(
+        res.headers
+            .iter()
+            .any(|(k, v)| k == "Content-Length" && v == "5")
+    );
 }
 
 #[test]

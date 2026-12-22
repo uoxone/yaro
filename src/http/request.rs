@@ -1,13 +1,18 @@
-//! Parse one HTTP/1.1 request from a buffered reader.
+//! Request type passed to app handlers.
+//!
+//! `hyper` parses the wire bytes. This module only holds the mapped
+//! method, path, headers, and body, plus small lookup helpers.
 
 use std::collections::HashMap;
 use std::fmt;
-use std::io::{self, BufRead, BufReader};
-use std::net::TcpStream;
 
+/// Header block cap (bytes).
 pub(crate) const MAX_HEADER_SIZE: usize = 64 * 1024;
+/// Header field cap.
 pub(crate) const MAX_HEADERS: usize = 100;
+/// Body cap (bytes), including chunked uploads.
 pub(crate) const MAX_BODY_SIZE: usize = 10 * 1024 * 1024;
+/// Request-target cap (bytes).
 pub(crate) const MAX_URI_LEN: usize = 8192;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,6 +59,7 @@ impl fmt::Display for Method {
     }
 }
 
+/// One HTTP request after `hyper` has parsed it.
 #[derive(Debug, Clone)]
 pub struct Request {
     pub method: Method,
@@ -64,6 +70,7 @@ pub struct Request {
     pub body: Vec<u8>,
 }
 
+/// Mapping or limit error. `status` is the HTTP code to return.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Error {
     pub message: String,
@@ -78,61 +85,8 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-fn err(message: impl Into<String>, status: u16) -> Error {
-    Error {
-        message: message.into(),
-        status,
-    }
-}
-
 impl Request {
-    pub fn from_stream(stream: &TcpStream) -> Result<Request, Error> {
-        let mut reader = BufReader::new(stream);
-        Self::from_reader(&mut reader)
-    }
-
-    pub fn from_reader<R: BufRead>(reader: &mut R) -> Result<Request, Error> {
-        let mut scratch = Vec::with_capacity(512);
-        Self::from_reader_buf(reader, &mut scratch)?.ok_or_else(|| err("empty request", 400))
-    }
-
-    /// `Ok(None)` means the peer closed before sending a request.
-    pub(crate) fn from_reader_buf<R: BufRead>(
-        reader: &mut R,
-        scratch: &mut Vec<u8>,
-    ) -> Result<Option<Request>, Error> {
-        if !read_headers(reader, scratch, MAX_HEADER_SIZE)? {
-            return Ok(None);
-        }
-
-        let line_end = find_line_end(scratch).ok_or_else(|| err("empty request", 400))?;
-        let request_line = &scratch[..line_end];
-        let rest = skip_eol(&scratch[line_end..]);
-
-        let (method, target, version) = parse_request_line(request_line)?;
-        let (path, query) = split_target(target)?;
-        let headers = parse_headers(rest)?;
-
-        if let Some(te) = headers.get("transfer-encoding") {
-            if !te.eq_ignore_ascii_case("identity") {
-                return Err(err(
-                    "transfer encodings other than identity are not supported",
-                    501,
-                ));
-            }
-        }
-
-        let body = read_body(reader, &headers)?;
-        Ok(Some(Request {
-            method,
-            path,
-            query,
-            version,
-            headers,
-            body,
-        }))
-    }
-
+    /// Header lookup. Names are stored lowercase.
     pub fn header(&self, name: &str) -> Option<&str> {
         self.headers
             .get(&name.to_ascii_lowercase())
@@ -178,6 +132,7 @@ impl Request {
         None
     }
 
+    /// HTTP/1.1 stays open unless the client sends `Connection: close`.
     pub fn keep_alive(&self) -> bool {
         match self.header("connection") {
             Some(v) if v.eq_ignore_ascii_case("close") => false,
@@ -185,146 +140,6 @@ impl Request {
             _ => self.version == "HTTP/1.1",
         }
     }
-}
-
-/// Read until the blank line that ends the header block.
-/// `Ok(false)` means the peer closed before sending any bytes.
-fn read_headers<R: BufRead>(reader: &mut R, buf: &mut Vec<u8>, max: usize) -> Result<bool, Error> {
-    buf.clear();
-    loop {
-        let n = reader
-            .read_until(b'\n', buf)
-            .map_err(|e| err(format!("read error: {}", e), 400))?;
-        if n == 0 {
-            return if buf.is_empty() {
-                Ok(false)
-            } else {
-                Err(err("unexpected eof", 400))
-            };
-        }
-        if buf.len() > max {
-            return Err(err("headers too large", 431));
-        }
-        if buf.ends_with(b"\r\n\r\n") || buf.ends_with(b"\n\n") {
-            return Ok(true);
-        }
-    }
-}
-
-fn find_line_end(buf: &[u8]) -> Option<usize> {
-    buf.iter().position(|&b| b == b'\n' || b == b'\r')
-}
-
-fn skip_eol(buf: &[u8]) -> &[u8] {
-    if buf.starts_with(b"\r\n") {
-        &buf[2..]
-    } else if buf.starts_with(b"\n") || buf.starts_with(b"\r") {
-        &buf[1..]
-    } else {
-        buf
-    }
-}
-
-fn parse_headers(mut cursor: &[u8]) -> Result<HashMap<String, String>, Error> {
-    let mut headers = HashMap::new();
-    loop {
-        if cursor.is_empty() || cursor == b"\r\n" || cursor == b"\n" {
-            break;
-        }
-        let eol = find_line_end(cursor).ok_or_else(|| err("malformed header", 400))?;
-        let line = &cursor[..eol];
-        if line.is_empty() {
-            break;
-        }
-        if headers.len() >= MAX_HEADERS {
-            return Err(err("too many headers", 431));
-        }
-        let (name, value) = parse_header(line)?;
-        headers.insert(name, value);
-        cursor = skip_eol(&cursor[eol..]);
-    }
-    Ok(headers)
-}
-
-fn parse_request_line(line: &[u8]) -> Result<(Method, &str, String), Error> {
-    let mut it = line.split(|&b| b == b' ').filter(|p| !p.is_empty());
-    let method_b = it.next().ok_or_else(|| err("missing method", 400))?;
-    let target_b = it
-        .next()
-        .ok_or_else(|| err("missing request target", 400))?;
-    let version_b = it.next().ok_or_else(|| err("missing HTTP version", 400))?;
-    if it.next().is_some() {
-        return Err(err("malformed request line", 400));
-    }
-    if !version_b.starts_with(b"HTTP/") {
-        return Err(err("invalid HTTP version", 400));
-    }
-    let method_s = std::str::from_utf8(method_b).unwrap_or("");
-    let method = Method::parse(method_s)
-        .ok_or_else(|| err(format!("unsupported method: {}", method_s), 405))?;
-    if target_b.len() > MAX_URI_LEN {
-        return Err(err("URI too long", 414));
-    }
-    if target_b.iter().any(|&b| b < 0x20 || b == 0x7f) {
-        return Err(err("invalid characters in URI", 400));
-    }
-    let target =
-        std::str::from_utf8(target_b).map_err(|_| err("invalid characters in URI", 400))?;
-    let version = std::str::from_utf8(version_b).map_err(|_| err("invalid HTTP version", 400))?;
-    Ok((method, target, version.to_string()))
-}
-
-fn split_target(target: &str) -> Result<(String, String), Error> {
-    if target.starts_with('*') {
-        return Ok((target.to_string(), String::new()));
-    }
-    let path_and_query = if let Some(rest) = target.strip_prefix("http://") {
-        rest.find('/').map(|i| &rest[i..]).unwrap_or("/")
-    } else if let Some(rest) = target.strip_prefix("https://") {
-        rest.find('/').map(|i| &rest[i..]).unwrap_or("/")
-    } else {
-        target
-    };
-
-    if let Some(q) = path_and_query.find('?') {
-        Ok((
-            path_and_query[..q].to_string(),
-            path_and_query[q + 1..].to_string(),
-        ))
-    } else {
-        Ok((path_and_query.to_string(), String::new()))
-    }
-}
-
-fn parse_header(line: &[u8]) -> Result<(String, String), Error> {
-    let colon = line
-        .iter()
-        .position(|&b| b == b':')
-        .ok_or_else(|| err("malformed header", 400))?;
-    let name = trim_ascii(&line[..colon]);
-    let value = trim_ascii(&line[colon + 1..]);
-    if name.is_empty()
-        || name
-            .iter()
-            .any(|&b| !(b.is_ascii_alphanumeric() || b == b'-'))
-    {
-        return Err(err("invalid header name", 400));
-    }
-    let name = std::str::from_utf8(name).map_err(|_| err("invalid header name", 400))?;
-    let value = std::str::from_utf8(value).map_err(|_| err("malformed header", 400))?;
-    Ok((name.to_ascii_lowercase(), value.to_string()))
-}
-
-fn trim_ascii(s: &[u8]) -> &[u8] {
-    let mut start = 0;
-    let mut end = s.len();
-    while start < end && s[start].is_ascii_whitespace() {
-        start += 1;
-    }
-    while end > start && s[end - 1].is_ascii_whitespace() {
-        end -= 1;
-    }
-    &s[start..end]
 }
 
 fn percent_decode_to_string(s: &str) -> Option<String> {
@@ -359,26 +174,4 @@ fn from_hex(b: u8) -> Option<u8> {
         b'A'..=b'F' => Some(b - b'A' + 10),
         _ => None,
     }
-}
-
-fn read_body<R: BufRead>(
-    reader: &mut R,
-    headers: &HashMap<String, String>,
-) -> Result<Vec<u8>, Error> {
-    let len = match headers.get("content-length") {
-        Some(v) => v
-            .parse::<usize>()
-            .map_err(|_| err("invalid Content-Length", 400))?,
-        None => return Ok(Vec::new()),
-    };
-    if len > MAX_BODY_SIZE {
-        return Err(err("body too large", 413));
-    }
-    if len == 0 {
-        return Ok(Vec::new());
-    }
-    let mut body = vec![0u8; len];
-    io::Read::read_exact(reader, &mut body)
-        .map_err(|e| err(format!("failed to read body: {}", e), 400))?;
-    Ok(body)
 }

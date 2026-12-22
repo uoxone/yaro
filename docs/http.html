@@ -86,9 +86,9 @@
       </ol>
       <h2>Modules</h2>
       <ul>
-        <li><code>request.rs</code> — <code>Request</code> type, plus a std parser used by unit tests</li>
-        <li><code>response.rs</code> — status, headers, body</li>
-        <li><code>server.rs</code> — hyper accept loop and request adapter</li>
+        <li><code>request.rs</code> — <code>Request</code> type and header / query / cookie helpers</li>
+        <li><code>response.rs</code> — status, headers, and body; <code>hyper</code> writes the wire format</li>
+        <li><code>server.rs</code> — Tokio accept loop, <code>hyper</code> parse/write, Yaro adapter</li>
         <li><code>error_page.rs</code> — built-in HTML errors</li>
       </ul>
       <h2>Limits</h2>

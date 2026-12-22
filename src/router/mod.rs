@@ -5,19 +5,16 @@ use std::collections::HashMap;
 
 #[derive(Debug, Clone)]
 pub struct Router {
-    // Exact path → view name
     exact: HashMap<String, String>,
-    // Preserve insertion order for future pattern matching
-    routes: Vec<RouteConfig>,
 }
 
 impl Router {
     pub fn new(routes: Vec<RouteConfig>) -> Self {
         let mut exact = HashMap::with_capacity(routes.len());
-        for route in &routes {
-            exact.insert(route.path.clone(), route.view.clone());
+        for route in routes {
+            exact.insert(route.path, route.view);
         }
-        Self { exact, routes }
+        Self { exact }
     }
 
     pub fn from_configs(routes: &[RouteConfig]) -> Self {
@@ -43,17 +40,5 @@ impl Router {
             }
         }
         None
-    }
-
-    pub fn routes(&self) -> &[RouteConfig] {
-        &self.routes
-    }
-
-    pub fn len(&self) -> usize {
-        self.routes.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.routes.is_empty()
     }
 }

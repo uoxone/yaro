@@ -1,12 +1,10 @@
-//! HTTP response builder and serializer.
+//! HTTP response: status, headers, and body.
 
 use std::fmt;
-use std::io::{self, Write};
 
 #[derive(Debug, Clone)]
 pub struct Response {
     pub status: u16,
-    pub reason: String,
     pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
 }
@@ -15,14 +13,9 @@ impl Response {
     pub fn new(status: u16) -> Self {
         Self {
             status,
-            reason: reason_phrase(status).to_string(),
             headers: Vec::new(),
             body: Vec::new(),
         }
-    }
-
-    pub fn ok() -> Self {
-        Self::new(200)
     }
 
     pub fn text(status: u16, body: impl Into<String>) -> Self {
@@ -70,18 +63,8 @@ impl Response {
     }
 
     pub fn header(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
-        let name = name.into();
-        // Replace existing Content-Length / type if set via helpers later
-        self.headers.push((name, value.into()));
+        self.headers.push((name.into(), value.into()));
         self
-    }
-
-    pub fn set_body(&mut self, body: Vec<u8>) {
-        self.headers
-            .retain(|(k, _)| !k.eq_ignore_ascii_case("Content-Length"));
-        self.headers
-            .push(("Content-Length".into(), body.len().to_string()));
-        self.body = body;
     }
 
     pub fn set_connection(&mut self, keep_alive: bool) {
@@ -96,43 +79,11 @@ impl Response {
             },
         ));
     }
-
-    pub fn write_to<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        write!(writer, "HTTP/1.1 {} {}\r\n", self.status, self.reason)?;
-        let mut has_connection = false;
-        let mut has_server = false;
-        let mut has_content_length = false;
-        for (k, v) in &self.headers {
-            if k.eq_ignore_ascii_case("Connection") {
-                has_connection = true;
-            }
-            if k.eq_ignore_ascii_case("Server") {
-                has_server = true;
-            }
-            if k.eq_ignore_ascii_case("Content-Length") {
-                has_content_length = true;
-            }
-            write!(writer, "{}: {}\r\n", k, v)?;
-        }
-        if !has_content_length {
-            write!(writer, "Content-Length: {}\r\n", self.body.len())?;
-        }
-        if !has_server {
-            write!(writer, "Server: Yaro\r\n")?;
-        }
-        if !has_connection {
-            write!(writer, "Connection: close\r\n")?;
-        }
-        write!(writer, "\r\n")?;
-        writer.write_all(&self.body)?;
-        writer.flush()?;
-        Ok(())
-    }
 }
 
 impl fmt::Display for Response {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} {}", self.status, self.reason)
+        write!(f, "{} {}", self.status, reason_phrase(self.status))
     }
 }
 

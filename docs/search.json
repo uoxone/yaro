@@ -79,7 +79,7 @@
         "hyper",
         "tokio"
       ],
-      "summary": "HTTP/1.1 server on hyper and tokio: parse requests, write responses, keep-alive.",
+      "summary": "HTTP/1.1 on hyper and Tokio: parse, map to Request, return Response, keep-alive.",
       "section": "Guide"
     },
     {

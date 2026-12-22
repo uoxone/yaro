@@ -1,7 +1,7 @@
 [package]
 name = "yaro"
 description = "Full-stack Rust web framework: YAML routes, HTML templates, static files, i18n, and a create/run/build CLI."
-version = "0.0.0"
+version = "0.0.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/uoxone/yaro"

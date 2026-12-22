@@ -70,22 +70,8 @@ impl Engine {
         self
     }
 
-    pub fn set_catalog(&mut self, catalog: Catalog) {
-        self.catalog = Arc::new(catalog);
-    }
-
     pub fn catalog(&self) -> &Catalog {
         &self.catalog
-    }
-
-    pub fn root(&self) -> &Path {
-        &self.root
-    }
-
-    pub fn clear_cache(&self) {
-        if let Ok(mut c) = self.cache.write() {
-            c.clear();
-        }
     }
 
     pub fn compile(source: &str) -> Result<Compiled, Error> {
@@ -266,9 +252,10 @@ fn compile_source(source: &str) -> Result<Compiled, Error> {
                 let raw = i + 2 < bytes.len() && bytes[i + 2] == b'{';
                 let start = if raw { i + 3 } else { i + 2 };
                 let close = if raw { "}}}" } else { "}}" };
-                let rel = find_subslice(&bytes[start..], close.as_bytes()).ok_or_else(|| Error {
-                    message: "unclosed template variable".into(),
-                })?;
+                let rel =
+                    find_subslice(&bytes[start..], close.as_bytes()).ok_or_else(|| Error {
+                        message: "unclosed template variable".into(),
+                    })?;
                 let name = std::str::from_utf8(&bytes[start..start + rel])
                     .map_err(|_| Error {
                         message: "invalid UTF-8 in template variable".into(),
@@ -416,7 +403,13 @@ fn parse_tag(
                 }
             }
             *seen_tag = true;
-            push_part(stack, Part::Block { name: open_name, body });
+            push_part(
+                stack,
+                Part::Block {
+                    name: open_name,
+                    body,
+                },
+            );
             Ok(())
         }
         "include" => {

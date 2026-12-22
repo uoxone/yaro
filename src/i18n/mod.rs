@@ -109,10 +109,6 @@ impl Catalog {
         &self.default
     }
 
-    pub fn has_locale(&self, code: &str) -> bool {
-        self.messages.contains_key(&code.to_ascii_lowercase())
-    }
-
     pub fn locales(&self) -> Vec<&str> {
         let mut keys: Vec<&str> = self.messages.keys().map(|s| s.as_str()).collect();
         keys.sort_unstable();
@@ -150,11 +146,7 @@ impl Catalog {
             return msg.as_str();
         }
         if !loc.eq_ignore_ascii_case(&self.default) {
-            if let Some(msg) = self
-                .messages
-                .get(&self.default)
-                .and_then(|m| m.get(key))
-            {
+            if let Some(msg) = self.messages.get(&self.default).and_then(|m| m.get(key)) {
                 return msg.as_str();
             }
         }
@@ -162,12 +154,7 @@ impl Catalog {
     }
 
     /// Translate and interpolate `{name}` placeholders from `ctx`.
-    pub fn translate(
-        &self,
-        locale: &str,
-        key: &str,
-        ctx: &HashMap<String, String>,
-    ) -> String {
+    pub fn translate(&self, locale: &str, key: &str, ctx: &HashMap<String, String>) -> String {
         interpolate(self.get(locale, key), ctx)
     }
 
@@ -285,11 +272,7 @@ fn interpolate(template: &str, ctx: &HashMap<String, String>) -> String {
         if bytes[i] == b'{' {
             if let Some(end) = template[i + 1..].find('}') {
                 let name = template[i + 1..i + 1 + end].trim();
-                if !name.is_empty()
-                    && name
-                        .chars()
-                        .all(|c| c.is_ascii_alphanumeric() || c == '_')
-                {
+                if !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
                     if let Some(val) = ctx.get(name) {
                         out.push_str(val);
                     }

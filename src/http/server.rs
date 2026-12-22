@@ -1,4 +1,9 @@
-//! HTTP/1.1 server on hyper + tokio.
+//! HTTP/1.1 server on `hyper` + Tokio.
+//!
+//! Flow for each connection:
+//! 1. Tokio accepts the TCP socket
+//! 2. `hyper` parses HTTP/1.1 and writes the response
+//! 3. Yaro maps that into `Request`, runs the sync handler, maps `Response` back
 
 use super::request::{
     Error as RequestError, MAX_BODY_SIZE, MAX_HEADER_SIZE, MAX_HEADERS, MAX_URI_LEN, Method,
@@ -13,7 +18,7 @@ use hyper_util::rt::TokioIo;
 use std::collections::HashMap;
 use std::convert::Infallible;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 use tokio::net::TcpListener;
@@ -24,7 +29,6 @@ pub struct Server {
     addr: String,
     handler: Handler,
     running: Arc<AtomicBool>,
-    active: Arc<AtomicUsize>,
 }
 
 impl Server {
@@ -33,7 +37,6 @@ impl Server {
             addr: addr.into(),
             handler,
             running: Arc::new(AtomicBool::new(false)),
-            active: Arc::new(AtomicUsize::new(0)),
         }
     }
 
@@ -47,42 +50,39 @@ impl Server {
             .enable_io()
             .enable_time()
             .build()?;
-        runtime.block_on(self.serve_async())
+        runtime.block_on(self.accept_loop())
     }
 
-    async fn serve_async(&self) -> Result<(), std::io::Error> {
+    async fn accept_loop(&self) -> Result<(), std::io::Error> {
         let listener = TcpListener::bind(&self.addr).await?;
         self.running.store(true, Ordering::SeqCst);
 
         while self.running.load(Ordering::SeqCst) {
+            // Short timeout so `stop()` is noticed without a busy loop.
             match tokio::time::timeout(Duration::from_millis(100), listener.accept()).await {
-                Ok(Ok((stream, _))) => {
-                    let handler = Arc::clone(&self.handler);
-                    let active = Arc::clone(&self.active);
-                    active.fetch_add(1, Ordering::SeqCst);
-                    tokio::spawn(async move {
-                        let io = TokioIo::new(stream);
-                        let service = service_fn(move |req| {
-                            let handler = Arc::clone(&handler);
-                            async move { Ok::<_, Infallible>(serve_request(req, handler).await) }
-                        });
-                        let conn = http1::Builder::new()
-                            .max_headers(MAX_HEADERS)
-                            .serve_connection(io, service);
-                        let _ = conn.await;
-                        active.fetch_sub(1, Ordering::SeqCst);
-                    });
-                }
-                Ok(Err(e)) => {
-                    if self.running.load(Ordering::SeqCst) {
-                        return Err(e);
-                    }
-                    break;
-                }
+                Ok(Ok((stream, _))) => self.spawn_connection(stream),
+                Ok(Err(e)) if self.running.load(Ordering::SeqCst) => return Err(e),
+                Ok(Err(_)) => break,
                 Err(_) => {}
             }
         }
         Ok(())
+    }
+
+    /// One Tokio task per connection. `hyper` owns keep-alive on that socket.
+    fn spawn_connection(&self, stream: tokio::net::TcpStream) {
+        let handler = Arc::clone(&self.handler);
+        tokio::spawn(async move {
+            let io = TokioIo::new(stream);
+            let service = service_fn(move |req| {
+                let handler = Arc::clone(&handler);
+                async move { Ok::<_, Infallible>(serve_request(req, handler).await) }
+            });
+            let _ = http1::Builder::new()
+                .max_headers(MAX_HEADERS)
+                .serve_connection(io, service)
+                .await;
+        });
     }
 
     /// Serve in a background thread. Returns a handle to stop the server.
@@ -94,44 +94,38 @@ impl Server {
     pub fn stop(&self) {
         self.running.store(false, Ordering::SeqCst);
     }
-
-    pub fn is_running(&self) -> bool {
-        self.running.load(Ordering::SeqCst)
-    }
-
-    pub fn active_connections(&self) -> usize {
-        self.active.load(Ordering::SeqCst)
-    }
 }
 
+/// Parse with `hyper`, run the Yaro handler, write the Yaro response.
 async fn serve_request(
     req: hyper::Request<Incoming>,
     handler: Handler,
 ) -> hyper::Response<Full<Bytes>> {
-    match to_yaro_request(req).await {
-        Ok(req) => {
-            let keep = req.keep_alive();
-            let mut response = match tokio::task::spawn_blocking(move || {
-                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handler(req)))
-                    .unwrap_or_else(|_| Response::internal_error())
-            })
-            .await
-            {
-                Ok(res) => res,
-                Err(_) => Response::internal_error(),
-            };
-            response.set_connection(keep);
-            to_hyper_response(response)
-        }
+    let req = match read_request(req).await {
+        Ok(req) => req,
         Err(err) => {
             let mut res = super::error_page::html(err.status);
             res.set_connection(false);
-            to_hyper_response(res)
+            return write_response(res);
         }
-    }
+    };
+
+    let keep = req.keep_alive();
+    let mut response = match tokio::task::spawn_blocking(move || {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handler(req)))
+            .unwrap_or_else(|_| Response::internal_error())
+    })
+    .await
+    {
+        Ok(res) => res,
+        Err(_) => Response::internal_error(),
+    };
+    response.set_connection(keep);
+    write_response(response)
 }
 
-async fn to_yaro_request(req: hyper::Request<Incoming>) -> Result<Request, RequestError> {
+/// Copy a parsed `hyper` request into Yaro's `Request`, applying size limits.
+async fn read_request(req: hyper::Request<Incoming>) -> Result<Request, RequestError> {
     let method = Method::parse(req.method().as_str()).ok_or_else(|| RequestError {
         message: format!("unsupported method: {}", req.method()),
         status: 405,
@@ -154,35 +148,12 @@ async fn to_yaro_request(req: hyper::Request<Incoming>) -> Result<Request, Reque
 
     let version = match req.version() {
         hyper::Version::HTTP_10 => "HTTP/1.0",
-        hyper::Version::HTTP_11 => "HTTP/1.1",
         _ => "HTTP/1.1",
     }
     .to_string();
 
-    let mut headers = HashMap::new();
-    let mut header_bytes = 0usize;
-    for (name, value) in req.headers() {
-        if headers.len() >= MAX_HEADERS {
-            return Err(RequestError {
-                message: "too many headers".into(),
-                status: 431,
-            });
-        }
-        let value = value.to_str().map_err(|_| RequestError {
-            message: "malformed header".into(),
-            status: 400,
-        })?;
-        header_bytes += name.as_str().len() + value.len();
-        if header_bytes > MAX_HEADER_SIZE {
-            return Err(RequestError {
-                message: "headers too large".into(),
-                status: 431,
-            });
-        }
-        headers.insert(name.as_str().to_string(), value.to_string());
-    }
-
-    let collected = Limited::new(req.into_body(), MAX_BODY_SIZE)
+    let headers = copy_headers(req.headers())?;
+    let body = Limited::new(req.into_body(), MAX_BODY_SIZE)
         .collect()
         .await
         .map_err(|e| {
@@ -197,7 +168,9 @@ async fn to_yaro_request(req: hyper::Request<Incoming>) -> Result<Request, Reque
                     status: 400,
                 }
             }
-        })?;
+        })?
+        .to_bytes()
+        .to_vec();
 
     Ok(Request {
         method,
@@ -205,28 +178,47 @@ async fn to_yaro_request(req: hyper::Request<Incoming>) -> Result<Request, Reque
         query,
         version,
         headers,
-        body: collected.to_bytes().to_vec(),
+        body,
     })
 }
 
-fn to_hyper_response(res: Response) -> hyper::Response<Full<Bytes>> {
-    let mut builder = hyper::Response::builder().status(res.status);
-    let mut has_server = false;
-    let mut has_length = false;
-    for (name, value) in &res.headers {
-        if name.eq_ignore_ascii_case("Server") {
-            has_server = true;
+fn copy_headers(src: &hyper::HeaderMap) -> Result<HashMap<String, String>, RequestError> {
+    let mut headers = HashMap::new();
+    let mut bytes = 0usize;
+    for (name, value) in src {
+        if headers.len() >= MAX_HEADERS {
+            return Err(RequestError {
+                message: "too many headers".into(),
+                status: 431,
+            });
         }
-        if name.eq_ignore_ascii_case("Content-Length") {
-            has_length = true;
+        let value = value.to_str().map_err(|_| RequestError {
+            message: "malformed header".into(),
+            status: 400,
+        })?;
+        bytes += name.as_str().len() + value.len();
+        if bytes > MAX_HEADER_SIZE {
+            return Err(RequestError {
+                message: "headers too large".into(),
+                status: 431,
+            });
+        }
+        // `hyper` already lowercases header names.
+        headers.insert(name.as_str().to_string(), value.to_string());
+    }
+    Ok(headers)
+}
+
+fn write_response(res: Response) -> hyper::Response<Full<Bytes>> {
+    let mut builder = hyper::Response::builder()
+        .status(res.status)
+        .header("Content-Length", res.body.len())
+        .header("Server", "Yaro");
+    for (name, value) in &res.headers {
+        if name.eq_ignore_ascii_case("Content-Length") || name.eq_ignore_ascii_case("Server") {
+            continue;
         }
         builder = builder.header(name.as_str(), value.as_str());
-    }
-    if !has_length {
-        builder = builder.header("Content-Length", res.body.len().to_string());
-    }
-    if !has_server {
-        builder = builder.header("Server", "Yaro");
     }
     builder
         .body(Full::new(Bytes::from(res.body)))

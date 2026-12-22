@@ -39,10 +39,6 @@ impl StaticServer {
         }
     }
 
-    pub fn url_prefix(&self) -> &str {
-        &self.url_prefix
-    }
-
     pub fn matches(&self, path: &str) -> bool {
         path.starts_with(&self.url_prefix) || path == self.url_prefix.trim_end_matches('/')
     }

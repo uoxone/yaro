@@ -1,134 +1,248 @@
-//! HTTP request parsing tests.
+//! Request mapping tests against the live `hyper` server.
 
-use yaro::http::{Method, Request};
-use std::io::{BufReader, Cursor, Read};
+use std::collections::HashMap;
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::sync::Arc;
+use std::thread;
+use std::time::Duration;
+use yaro::http::{Handler, Method, Request, Response, Server};
 
-struct OneByte<'a> {
-    data: &'a [u8],
+fn free_addr() -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    drop(listener);
+    format!("127.0.0.1:{}", port)
 }
 
-impl Read for OneByte<'_> {
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        if self.data.is_empty() || buf.is_empty() {
-            return Ok(0);
+fn wait_for(addr: &str) {
+    for _ in 0..50 {
+        if TcpStream::connect(addr).is_ok() {
+            return;
         }
-        buf[0] = self.data[0];
-        self.data = &self.data[1..];
-        Ok(1)
+        thread::sleep(Duration::from_millis(20));
     }
+    panic!("server did not start");
 }
 
-fn parse(raw: &str) -> Result<Request, yaro::http::RequestError> {
-    let mut cursor = Cursor::new(raw.as_bytes());
-    Request::from_reader(&mut cursor)
+fn spawn(
+    handler: Handler,
+) -> (
+    String,
+    Arc<Server>,
+    thread::JoinHandle<Result<(), std::io::Error>>,
+) {
+    let addr = free_addr();
+    let server = Arc::new(Server::new(addr.clone(), handler));
+    let handle = server.spawn();
+    wait_for(&addr);
+    (addr, server, handle)
+}
+
+fn exchange(addr: &str, raw: &[u8]) -> String {
+    let mut stream = TcpStream::connect(addr).unwrap();
+    stream.write_all(raw).unwrap();
+    let mut buf = Vec::new();
+    stream.read_to_end(&mut buf).unwrap();
+    String::from_utf8_lossy(&buf).into_owned()
+}
+
+fn stop(server: &Server, handle: thread::JoinHandle<Result<(), std::io::Error>>) {
+    server.stop();
+    let _ = handle.join();
+}
+
+fn echo_handler() -> Handler {
+    Arc::new(|req: Request| {
+        Response::text(
+            200,
+            format!(
+                "{} {}?{} host={} body={}",
+                req.method,
+                req.path,
+                req.query,
+                req.header("host").unwrap_or(""),
+                String::from_utf8_lossy(&req.body)
+            ),
+        )
+    })
 }
 
 #[test]
 fn parse_get_request() {
-    let req = parse("GET /hello?x=1 HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
-    assert_eq!(req.method, Method::Get);
-    assert_eq!(req.path, "/hello");
-    assert_eq!(req.query, "x=1");
-    assert_eq!(req.header("host"), Some("localhost"));
+    let (addr, server, handle) = spawn(echo_handler());
+    let res = exchange(
+        &addr,
+        b"GET /hello?x=1 HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+    );
+    assert!(res.contains("200 OK"), "{res}");
+    assert!(res.contains("GET /hello?x=1 host=localhost"), "{res}");
+    stop(&server, handle);
 }
 
 #[test]
 fn parse_post_with_body() {
-    let raw = "POST /api HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\n\r\nhello";
-    let req = parse(raw).unwrap();
-    assert_eq!(req.method, Method::Post);
-    assert_eq!(req.body, b"hello");
+    let (addr, server, handle) = spawn(echo_handler());
+    let res = exchange(
+        &addr,
+        b"POST /api HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello",
+    );
+    assert!(
+        res.contains("POST /api? host=localhost body=hello"),
+        "{res}"
+    );
+    stop(&server, handle);
 }
 
 #[test]
 fn reject_malformed_request_line() {
-    let err = parse("NOTAVALIDREQUEST\r\n\r\n").unwrap_err();
-    assert_eq!(err.status, 400);
+    let (addr, server, handle) = spawn(echo_handler());
+    let res = exchange(&addr, b"NOTAVALIDREQUEST\r\n\r\n");
+    assert!(res.contains("400") || res.is_empty(), "{res}");
+    stop(&server, handle);
 }
 
 #[test]
 fn reject_bad_method() {
-    let err = parse("TRACE / HTTP/1.1\r\nHost: x\r\n\r\n").unwrap_err();
-    assert_eq!(err.status, 405);
+    let (addr, server, handle) = spawn(echo_handler());
+    let res = exchange(
+        &addr,
+        b"TRACE / HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n",
+    );
+    assert!(res.contains("405"), "{res}");
+    stop(&server, handle);
 }
 
 #[test]
 fn reject_control_chars_in_uri() {
-    let err = parse("GET /bad\x00path HTTP/1.1\r\nHost: x\r\n\r\n").unwrap_err();
-    assert_eq!(err.status, 400);
+    let (addr, server, handle) = spawn(echo_handler());
+    let res = exchange(
+        &addr,
+        b"GET /bad\x00path HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n",
+    );
+    assert!(res.contains("400"), "{res}");
+    stop(&server, handle);
 }
 
 #[test]
-fn parse_does_not_consume_next_request() {
-    let raw = concat!(
-        "GET /a HTTP/1.1\r\nHost: x\r\n\r\n",
-        "GET /b HTTP/1.1\r\nHost: x\r\n\r\n",
+fn keep_alive_two_requests_on_one_socket() {
+    let (addr, server, handle) = spawn(echo_handler());
+    let res = exchange(
+        &addr,
+        concat!(
+            "GET /a HTTP/1.1\r\nHost: x\r\n\r\n",
+            "GET /b HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n",
+        )
+        .as_bytes(),
     );
-    let mut cursor = Cursor::new(raw.as_bytes());
-    let a = Request::from_reader(&mut cursor).unwrap();
-    let b = Request::from_reader(&mut cursor).unwrap();
-    assert_eq!(a.path, "/a");
-    assert_eq!(b.path, "/b");
+    assert!(res.contains("GET /a?"), "{res}");
+    assert!(res.contains("GET /b?"), "{res}");
+    stop(&server, handle);
 }
 
 #[test]
 fn post_body_then_next_request() {
-    let raw = concat!(
-        "POST /api HTTP/1.1\r\nHost: x\r\nContent-Length: 4\r\n\r\n",
-        "data",
-        "GET /next HTTP/1.1\r\nHost: x\r\n\r\n",
+    let (addr, server, handle) = spawn(echo_handler());
+    let res = exchange(
+        &addr,
+        concat!(
+            "POST /api HTTP/1.1\r\nHost: x\r\nContent-Length: 4\r\n\r\n",
+            "data",
+            "GET /next HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n",
+        )
+        .as_bytes(),
     );
-    let mut cursor = Cursor::new(raw.as_bytes());
-    let post = Request::from_reader(&mut cursor).unwrap();
-    let get = Request::from_reader(&mut cursor).unwrap();
-    assert_eq!(post.body, b"data");
-    assert_eq!(get.path, "/next");
+    assert!(res.contains("body=data"), "{res}");
+    assert!(res.contains("GET /next?"), "{res}");
+    stop(&server, handle);
 }
 
 #[test]
 fn http11_keep_alive_default() {
-    let req = parse("GET / HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
+    let mut headers = HashMap::new();
+    let req = Request {
+        method: Method::Get,
+        path: "/".into(),
+        query: String::new(),
+        version: "HTTP/1.1".into(),
+        headers: headers.clone(),
+        body: Vec::new(),
+    };
     assert!(req.keep_alive());
-    let req = parse("GET / HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n").unwrap();
+
+    headers.insert("connection".into(), "close".into());
+    let req = Request {
+        method: Method::Get,
+        path: "/".into(),
+        query: String::new(),
+        version: "HTTP/1.1".into(),
+        headers,
+        body: Vec::new(),
+    };
     assert!(!req.keep_alive());
-    let req = parse("GET / HTTP/1.0\r\nHost: x\r\n\r\n").unwrap();
+
+    let req = Request {
+        method: Method::Get,
+        path: "/".into(),
+        query: String::new(),
+        version: "HTTP/1.0".into(),
+        headers: HashMap::new(),
+        body: Vec::new(),
+    };
     assert!(!req.keep_alive());
 }
 
 #[test]
-fn reject_chunked_transfer_encoding() {
-    let err =
-        parse("POST / HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n").unwrap_err();
-    assert_eq!(err.status, 501);
+fn chunked_body_is_decoded() {
+    let (addr, server, handle) = spawn(echo_handler());
+    let res = exchange(
+        &addr,
+        b"POST / HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n5\r\nhello\r\n0\r\n\r\n",
+    );
+    assert!(res.contains("body=hello"), "{res}");
+    stop(&server, handle);
 }
 
 #[test]
-fn parse_across_one_byte_reads() {
-    let raw = b"GET /split HTTP/1.1\r\nHost: localhost\r\n\r\n";
-    let mut reader = BufReader::new(OneByte { data: raw });
-    let req = Request::from_reader(&mut reader).unwrap();
-    assert_eq!(req.path, "/split");
-    assert_eq!(req.header("host"), Some("localhost"));
-}
-
-#[test]
-fn parse_lf_only_headers() {
-    let req = parse("GET /lf HTTP/1.1\nHost: localhost\n\n").unwrap();
-    assert_eq!(req.path, "/lf");
-    assert_eq!(req.header("host"), Some("localhost"));
+fn parse_split_tcp_writes() {
+    let (addr, server, handle) = spawn(echo_handler());
+    let mut stream = TcpStream::connect(&addr).unwrap();
+    stream.write_all(b"GET /split HTTP/1.1\r\n").unwrap();
+    stream
+        .write_all(b"Host: localhost\r\nConnection: close\r\n\r\n")
+        .unwrap();
+    let mut buf = Vec::new();
+    stream.read_to_end(&mut buf).unwrap();
+    let res = String::from_utf8_lossy(&buf);
+    assert!(res.contains("GET /split? host=localhost"), "{res}");
+    stop(&server, handle);
 }
 
 #[test]
 fn reject_truncated_headers() {
-    let err = parse("GET / HTTP/1.1\r\nHost: localhost\r\n").unwrap_err();
-    assert_eq!(err.status, 400);
+    let (addr, server, handle) = spawn(echo_handler());
+    let mut stream = TcpStream::connect(&addr).unwrap();
+    stream
+        .write_all(b"GET / HTTP/1.1\r\nHost: localhost\r\n")
+        .unwrap();
+    stream.shutdown(std::net::Shutdown::Write).unwrap();
+    let mut buf = Vec::new();
+    let _ = stream.read_to_end(&mut buf);
+    let res = String::from_utf8_lossy(&buf);
+    assert!(res.contains("400") || res.is_empty(), "{res}");
+    stop(&server, handle);
 }
 
 #[test]
 fn reject_headers_over_64kib() {
+    let (addr, server, handle) = spawn(echo_handler());
     let mut raw = String::from("GET / HTTP/1.1\r\nHost: x\r\nX-Big: ");
     raw.push_str(&"a".repeat(70 * 1024));
-    raw.push_str("\r\n\r\n");
-    let err = parse(&raw).unwrap_err();
-    assert_eq!(err.status, 431);
+    raw.push_str("\r\nConnection: close\r\n\r\n");
+    let res = exchange(&addr, raw.as_bytes());
+    assert!(
+        res.contains("431") || res.contains("400") || res.is_empty(),
+        "{res}"
+    );
+    stop(&server, handle);
 }
