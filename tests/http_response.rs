@@ -1,6 +1,6 @@
 //! HTTP response serialization tests.
 
-use ooo::http::Response;
+use yaro::http::Response;
 
 #[test]
 fn serialize_text_response() {
@@ -11,7 +11,7 @@ fn serialize_text_response() {
     assert!(s.starts_with("HTTP/1.1 200 OK\r\n"));
     assert!(s.contains("Content-Type: text/plain; charset=utf-8\r\n"));
     assert!(s.contains("Content-Length: 5\r\n"));
-    assert!(s.contains("Server: OOO\r\n"));
+    assert!(s.contains("Server: Yaro\r\n"));
     assert!(s.ends_with("\r\n\r\nhello"));
 }
 
@@ -21,7 +21,7 @@ fn not_found_status() {
     assert_eq!(res.status, 404);
     let body = String::from_utf8_lossy(&res.body);
     assert!(body.contains("404"));
-    assert!(body.contains("OOO"));
+    assert!(body.contains("Yaro"));
 }
 
 #[test]

@@ -104,7 +104,7 @@ impl App {
         let app = Arc::clone(self);
         let handler = Arc::new(move |req: Request| app.handle(req));
         let server = Server::new(self.listen_addr(), handler);
-        println!("OOO listening on http://{}", self.listen_addr());
+        println!("Yaro listening on http://{}", self.listen_addr());
         server.serve()
     }
 }

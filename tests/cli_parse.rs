@@ -1,11 +1,11 @@
 //! CLI argument parsing tests.
 
 use std::path::PathBuf;
-use ooo::cli::{parse_args, validate_project_name, Command};
+use yaro::cli::{parse_args, validate_project_name, Command};
 
 #[test]
 fn parse_create_project() {
-    let cmd = parse_args("ooo", ["create", "project", "my_app"]).unwrap();
+    let cmd = parse_args("yaro", ["create", "project", "my_app"]).unwrap();
     assert_eq!(
         cmd,
         Command::Create {
@@ -17,7 +17,7 @@ fn parse_create_project() {
 #[test]
 fn parse_run_default() {
     assert_eq!(
-        parse_args("ooo", ["run"]).unwrap(),
+        parse_args("yaro", ["run"]).unwrap(),
         Command::Run {
             root: PathBuf::from(".")
         }
@@ -25,13 +25,13 @@ fn parse_run_default() {
 }
 
 #[test]
-fn bare_ooo_shows_summary() {
+fn bare_yaro_shows_summary() {
     assert_eq!(
-        parse_args("ooo", Vec::<&str>::new()).unwrap(),
+        parse_args("yaro", Vec::<&str>::new()).unwrap(),
         Command::Summary
     );
     assert_eq!(
-        parse_args("/usr/local/bin/ooo", Vec::<&str>::new()).unwrap(),
+        parse_args("/usr/local/bin/yaro", Vec::<&str>::new()).unwrap(),
         Command::Summary
     );
 }
@@ -49,7 +49,7 @@ fn bare_production_binary_runs_cwd() {
 #[test]
 fn parse_build() {
     assert_eq!(
-        parse_args("ooo", ["build", "examples/demo"]).unwrap(),
+        parse_args("yaro", ["build", "examples/demo"]).unwrap(),
         Command::Build {
             root: PathBuf::from("examples/demo")
         }
@@ -58,8 +58,8 @@ fn parse_build() {
 
 #[test]
 fn reject_bad_create() {
-    assert!(parse_args("ooo", ["create"]).is_err());
-    assert!(parse_args("ooo", ["create", "project"]).is_err());
+    assert!(parse_args("yaro", ["create"]).is_err());
+    assert!(parse_args("yaro", ["create", "project"]).is_err());
     assert!(validate_project_name("../x").is_err());
     assert!(validate_project_name("has space").is_err());
 }

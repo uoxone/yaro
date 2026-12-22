@@ -1,4 +1,4 @@
-//! OOO command-line interface.
+//! Yaro command-line interface.
 
 pub mod build;
 pub mod create;
@@ -18,7 +18,7 @@ pub enum Command {
     Build { root: PathBuf },
     Version,
     Help,
-    /// Bare `ooo` with no args — short intro, not a server start.
+    /// Bare `yaro` with no args — short intro, not a server start.
     Summary,
 }
 
@@ -51,8 +51,8 @@ impl From<&str> for Error {
 
 /// Parse CLI arguments.
 ///
-/// Bare `ooo` (no args) shows a short summary. Production binaries from
-/// `ooo build` (e.g. `./my_project` with no args) still run the server in `.`.
+/// Bare `yaro` (no args) shows a short summary. Production binaries from
+/// `yaro build` (e.g. `./my_project` with no args) still run the server in `.`.
 pub fn parse_args<I, S>(program: &str, args: I) -> Result<Command, Error>
 where
     I: IntoIterator<Item = S>,
@@ -62,7 +62,7 @@ where
     let basename = program_basename(program);
 
     if args.is_empty() {
-        if basename == "ooo" {
+        if basename == "yaro" {
             return Ok(Command::Summary);
         }
         // `./my_project` → run current directory
@@ -82,12 +82,12 @@ where
         "version" | "--version" | "-V" => Ok(Command::Version),
         "help" | "--help" | "-h" => Ok(Command::Help),
         other => {
-            // Allow `ooo ./path` as run shorthand when not a known command
+            // Allow `yaro ./path` as run shorthand when not a known command
             if other.starts_with('.') || other.starts_with('/') || Path::new(other).exists() {
                 Ok(Command::Run {
                     root: PathBuf::from(other),
                 })
-            } else if basename != "ooo" {
+            } else if basename != "yaro" {
                 Err(format!("unknown argument `{}` (try `{} --help`)", other, basename).into())
             } else {
                 Err(format!("unknown command `{}`", other).into())
@@ -99,7 +99,7 @@ where
 fn parse_create(args: &[String]) -> Result<Command, Error> {
     if args.len() < 2 || args[0] != "project" {
         return Err(
-            "usage: ooo create project <name>\nexample: ooo create project my_project".into(),
+            "usage: yaro create project <name>\nexample: yaro create project my_project".into(),
         );
     }
     let name = &args[1];
@@ -144,20 +144,20 @@ fn program_basename(program: &str) -> String {
 
 pub fn print_summary() {
     println!(
-        "OOO — high-performance full-stack web framework.\n\n\
-         Need help?  ooo -h"
+        "Yaro — full-stack web framework for Rust.\n\n\
+         Need help?  yaro -h"
     );
 }
 
 pub fn print_help() {
     println!(
-        "OOO — high-performance full-stack web framework\n\n\
+        "Yaro — full-stack web framework for Rust\n\n\
          Usage:\n\
-           ooo create project <name>  Create a new project\n\
-           ooo run [project_dir]      Start the development server\n\
-           ooo build [project_dir]    Build a standalone deployable package\n\
-           ooo version                Print version\n\
-           ooo -h                     Show this help\n\n\
+           yaro create project <name>  Create a new project\n\
+           yaro run [project_dir]      Start the development server\n\
+           yaro build [project_dir]    Build a standalone deployable package\n\
+           yaro version                Print version\n\
+           yaro -h                     Show this help\n\n\
          Production package layout (after build):\n\
            build/<name>/\n\
              <name>          executable (run with ./<name>)\n\
@@ -172,20 +172,20 @@ pub fn print_help() {
 
 pub fn run() {
     let mut argv = env::args();
-    let program = argv.next().unwrap_or_else(|| "ooo".to_string());
+    let program = argv.next().unwrap_or_else(|| "yaro".to_string());
     let rest: Vec<String> = argv.collect();
 
     let command = match parse_args(&program, &rest) {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("ooo: {}", e);
+            eprintln!("yaro: {}", e);
             print_help();
             process::exit(1);
         }
     };
 
     if let Err(e) = execute(command) {
-        eprintln!("ooo: {}", e);
+        eprintln!("yaro: {}", e);
         process::exit(1);
     }
 }
@@ -194,12 +194,12 @@ fn execute(command: Command) -> Result<(), Box<dyn std::error::Error>> {
     match command {
         Command::Summary => print_summary(),
         Command::Help => print_help(),
-        Command::Version => println!("ooo {}", env!("CARGO_PKG_VERSION")),
+        Command::Version => println!("yaro {}", env!("CARGO_PKG_VERSION")),
         Command::Create { name } => {
             let path = create_project(&name)?;
             println!("Created project at {}", path.display());
             println!("  cd {}", name);
-            println!("  ooo run");
+            println!("  yaro run");
         }
         Command::Run { root } => {
             let app = App::load(&root)?;

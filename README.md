@@ -1,10 +1,12 @@
 <div align="center">
 
-# OOO
+# Yaro
 
 **Full-stack web framework for Rust**
 
-**Docs:** [uoxone.github.io/ooo](https://uoxone.github.io/ooo/)
+YAML routes and views. HTML templates. Static files. i18n. One CLI.
+
+**Docs:** [uoxone.github.io/yaro](https://uoxone.github.io/yaro/)
 
 **Chat:** [t.me/ooo_framework](https://t.me/ooo_framework) — questions? come talk in the group
 
@@ -12,34 +14,47 @@
 
 ---
 
-## 🌿 Install the command
+## Install
 
 ```bash
-cargo install ooo
+cargo install yaro
 ```
 
-## 🌿 Link the command with github
+## Create and run
 
 ```bash
-git clone https://github.com/uoxone/ooo.git
-cd ooo
+yaro create project my_site
+cd my_site
+yaro run
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000).
+
+## What you get
+
+- `urls.yml` and `view.yml` for routes and pages
+- HTML templates with `extends`, `block`, and `include`
+- Static files from `public/`
+- Optional YAML locales in `locale/`
+- `yaro build` for a deployable folder with one binary
+
+HTTP/1.1 is served with `hyper` on Tokio.
+
+## From GitHub
+
+```bash
+git clone https://github.com/uoxone/yaro.git
+cd yaro
 cargo install --path .
 ```
 
-## 🌿 Remove
+## Remove
 
 ```bash
-cargo uninstall ooo
+cargo uninstall yaro
 ```
 
-## ✨ Create and run
-
-```bash
-ooo create project nasa
-ooo run nasa
-```
-
-## 🚀 Git commit guidelines
+## Git commit guidelines
 
 | Prefix | When |
 | --- | --- |

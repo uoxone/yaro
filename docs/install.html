@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Install · OOO Docs</title>
-  <meta name="description" content="OOO docs — Install">
+  <title>Install · Yaro Docs</title>
+  <meta name="description" content="Install the Yaro CLI with cargo install yaro, or build it from the GitHub repo.">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="install">
   <div class="shell">
     <header class="mast">
       <a class="logo" href="index.html">
-        <span class="mark">OOO</span>
-        <span class="issue">V : 0.0.2</span>
+        <span class="mark">Yaro</span>
+        <span class="issue">V : 0.0.4</span>
       </a>
-      <div class="head">OOO Docs</div>
+      <div class="head">Yaro Docs</div>
       <button class="menu" id="menu" type="button">Menu</button>
       <button class="searchbtn" data-search type="button">Search <span class="arrow">↗</span></button>
     </header>
@@ -75,15 +75,17 @@
       <article class="article">
 
       <h1>Install</h1>
-      <p>Build and install the CLI from the repo:</p>
-      <pre><code>git clone https://github.com/uoxone/ooo.git
-cd ooo
+      <p>Install the CLI from crates.io:</p>
+      <pre><code>cargo install yaro</code></pre>
+      <p>Or build it from the repo:</p>
+      <pre><code>git clone https://github.com/uoxone/yaro.git
+cd yaro
 cargo install --path .</code></pre>
-      <p>Or from the current checkout:</p>
+      <p>From a local checkout:</p>
       <pre><code>cargo install --path .</code></pre>
       <p>Check it:</p>
-      <pre><code>ooo version</code></pre>
-      <p>Remove later with <code>cargo uninstall ooo</code>.</p>
+      <pre><code>yaro version</code></pre>
+      <p>Remove later with <code>cargo uninstall yaro</code>.</p>
 
       </article>
     </main>

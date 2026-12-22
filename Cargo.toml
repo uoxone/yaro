@@ -1,14 +1,14 @@
 [package]
-name = "ooo"
-description = "High-performance full-stack web framework in Rust. HTTP server on hyper."
-version = "0.0.4"
+name = "yaro"
+description = "Full-stack Rust web framework: YAML routes, HTML templates, static files, i18n, and a create/run/build CLI."
+version = "0.0.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/uoxone/ooo"
-documentation = "https://uoxone.github.io/ooo/"
+repository = "https://github.com/uoxone/yaro"
+documentation = "https://uoxone.github.io/yaro/"
 readme = "README.md"
-keywords = ["web", "framework", "http", "yaml"]
-categories = ["web-programming::http-server"]
+keywords = ["web-framework", "fullstack", "yaml", "http", "cli"]
+categories = ["web-programming::http-server", "command-line-utilities"]
 exclude = ["docs", "docs/**"]
 
 [dependencies]
@@ -18,7 +18,7 @@ hyper-util = { version = "0.1", features = ["tokio"] }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "macros", "time"] }
 
 [[bin]]
-name = "ooo"
+name = "yaro"
 path = "src/main.rs"
 
 [profile.release]

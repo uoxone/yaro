@@ -3,14 +3,14 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
-use ooo::static_files::{mime_from_path, StaticServer};
+use yaro::static_files::{mime_from_path, StaticServer};
 
 fn fixture() -> PathBuf {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let dir = std::env::temp_dir().join(format!("ooo_static_{}", nanos));
+    let dir = std::env::temp_dir().join(format!("yaro_static_{}", nanos));
     fs::create_dir_all(dir.join("css")).unwrap();
     fs::write(dir.join("css/app.css"), "body{}").unwrap();
     fs::write(dir.join("ok.txt"), "hello").unwrap();

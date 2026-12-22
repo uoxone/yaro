@@ -4,14 +4,14 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
-use ooo::template::Engine;
+use yaro::template::Engine;
 
 fn tmp_dir(label: &str) -> PathBuf {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let dir = std::env::temp_dir().join(format!("ooo_tpl_{}_{}", label, nanos));
+    let dir = std::env::temp_dir().join(format!("yaro_tpl_{}_{}", label, nanos));
     fs::create_dir_all(&dir).unwrap();
     dir
 }
@@ -20,11 +20,11 @@ fn tmp_dir(label: &str) -> PathBuf {
 fn render_variables_escaped() {
     let engine = Engine::new(".");
     let mut ctx = HashMap::new();
-    ctx.insert("name".into(), "<b>OOO</b>".into());
+    ctx.insert("name".into(), "<b>Yaro</b>".into());
     let out = engine
         .render_string("<h1>Hello {{ name }}</h1>", &ctx)
         .unwrap();
-    assert_eq!(out, "<h1>Hello &lt;b&gt;OOO&lt;/b&gt;</h1>");
+    assert_eq!(out, "<h1>Hello &lt;b&gt;Yaro&lt;/b&gt;</h1>");
 }
 
 #[test]
@@ -90,9 +90,9 @@ fn extends_and_block_override() {
 
     let engine = Engine::new(&dir);
     let mut ctx = HashMap::new();
-    ctx.insert("name".into(), "OOO".into());
+    ctx.insert("name".into(), "Yaro".into());
     let out = engine.render("home.html", &ctx).unwrap();
-    assert_eq!(out, "<html>HomeHi OOO</html>");
+    assert_eq!(out, "<html>HomeHi Yaro</html>");
     let _ = fs::remove_dir_all(&dir);
 }
 

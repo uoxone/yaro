@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Performance · OOO Docs</title>
-  <meta name="description" content="OOO docs — Performance">
+  <title>Performance · Yaro Docs</title>
+  <meta name="description" content="How Yaro keeps the hot path lean: cached YAML, compiled templates, and concurrent connections.">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="perf">
   <div class="shell">
     <header class="mast">
       <a class="logo" href="index.html">
-        <span class="mark">OOO</span>
-        <span class="issue">V : 0.0.2</span>
+        <span class="mark">Yaro</span>
+        <span class="issue">V : 0.0.4</span>
       </a>
-      <div class="head">OOO Docs</div>
+      <div class="head">Yaro Docs</div>
       <button class="menu" id="menu" type="button">Menu</button>
       <button class="searchbtn" data-search type="button">Search <span class="arrow">↗</span></button>
     </header>
@@ -75,7 +75,7 @@
       <article class="article">
 
       <h1>Performance</h1>
-      <p>OOO caches parsed config and compiled templates, and serves concurrent connections.</p>
+      <p>Yaro caches parsed config and compiled templates, and serves concurrent connections.</p>
       <p><code>hyper</code> parses requests on Tokio tasks. Path, headers, and body are copied once into the owned <code>Request</code> the handler receives. HTTP/1.1 keep-alive stays open unless the client sends <code>Connection: close</code>. See <a href="http.html">HTTP</a>.</p>
       <p>YAML config is parsed once at startup. That path is not the hot path; a small YAML subset is intentional.</p>
       <pre><code>cargo test --test perf_harness -- --nocapture</code></pre>

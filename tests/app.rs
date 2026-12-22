@@ -3,15 +3,15 @@
 use std::collections::HashMap;
 use std::fs;
 use std::time::{SystemTime, UNIX_EPOCH};
-use ooo::http::{Method, Request};
-use ooo::App;
+use yaro::http::{Method, Request};
+use yaro::App;
 
 fn demo_project() -> std::path::PathBuf {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let root = std::env::temp_dir().join(format!("ooo_app_{}", nanos));
+    let root = std::env::temp_dir().join(format!("yaro_app_{}", nanos));
     fs::create_dir_all(root.join("template")).unwrap();
     fs::create_dir_all(root.join("public/css")).unwrap();
     fs::write(
@@ -36,7 +36,7 @@ template:
     fs::write(root.join("view.yml"), "home:\n  template: \"home.html\"\n").unwrap();
     fs::write(
         root.join("template/home.html"),
-        "<!DOCTYPE html><html><body><h1>Welcome to OOO</h1><p>{{ path }}</p></body></html>",
+        "<!DOCTYPE html><html><body><h1>Welcome to Yaro</h1><p>{{ path }}</p></body></html>",
     )
     .unwrap();
     fs::write(root.join("public/css/style.css"), "body{color:red}").unwrap();
@@ -58,7 +58,7 @@ fn app_renders_home_and_static() {
     });
     assert_eq!(home.status, 200);
     let body = String::from_utf8_lossy(&home.body);
-    assert!(body.contains("Welcome to OOO"));
+    assert!(body.contains("Welcome to Yaro"));
     assert!(body.contains("<p>/</p>"));
 
     let css = app.handle(Request {

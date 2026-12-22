@@ -4,17 +4,17 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
-use ooo::http::{Method, Request};
-use ooo::i18n::{text_direction, Catalog};
-use ooo::template::Engine;
-use ooo::App;
+use yaro::http::{Method, Request};
+use yaro::i18n::{text_direction, Catalog};
+use yaro::template::Engine;
+use yaro::App;
 
 fn tmp(label: &str) -> PathBuf {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let dir = std::env::temp_dir().join(format!("ooo_i18n_{}_{}", label, nanos));
+    let dir = std::env::temp_dir().join(format!("yaro_i18n_{}_{}", label, nanos));
     fs::create_dir_all(&dir).unwrap();
     dir
 }

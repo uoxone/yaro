@@ -1,6 +1,6 @@
 //! HTTP request parsing tests.
 
-use ooo::http::{Method, Request};
+use yaro::http::{Method, Request};
 use std::io::{BufReader, Cursor, Read};
 
 struct OneByte<'a> {
@@ -18,7 +18,7 @@ impl Read for OneByte<'_> {
     }
 }
 
-fn parse(raw: &str) -> Result<Request, ooo::http::RequestError> {
+fn parse(raw: &str) -> Result<Request, yaro::http::RequestError> {
     let mut cursor = Cursor::new(raw.as_bytes());
     Request::from_reader(&mut cursor)
 }

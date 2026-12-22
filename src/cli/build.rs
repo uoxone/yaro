@@ -1,4 +1,4 @@
-//! `ooo build` — produce a standalone deployable package.
+//! `yaro build` — produce a standalone deployable package.
 //!
 //! Output layout:
 //! ```text
@@ -23,7 +23,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Build a production package for the OOO project at `root`.
+/// Build a production package for the Yaro project at `root`.
 ///
 /// Returns the path to the package directory `build/<name>/`.
 pub fn build_project(root: &Path) -> Result<PathBuf, Error> {
@@ -64,7 +64,7 @@ pub fn build_project(root: &Path) -> Result<PathBuf, Error> {
 
     // Write a short deploy note (not required at runtime)
     let readme = format!(
-        "OOO production package: {name}\n\n\
+        "Yaro production package: {name}\n\n\
          This directory is self-contained. No Rust toolchain is required.\n\n\
          Run:\n  ./{name}\n\n\
          Contents:\n\
@@ -103,19 +103,19 @@ fn project_name(root: &Path) -> String {
     root.file_name()
         .and_then(|s| s.to_str())
         .filter(|s| !s.is_empty() && *s != "/" && *s != ".")
-        .unwrap_or("ooo_app")
+        .unwrap_or("yaro_app")
         .to_string()
 }
 
-/// Locate the OOO runtime binary to ship with the package.
+/// Locate the Yaro runtime binary to ship with the package.
 ///
 /// Order:
-/// 1. `OOO_RUNTIME_BIN` env override (tests / custom packaging)
-/// 2. Existing `target/release/ooo` next to this crate
+/// 1. `YARO_RUNTIME_BIN` env override (tests / custom packaging)
+/// 2. Existing `target/release/yaro` next to this crate
 /// 3. `cargo build --release` then use the produced binary
 /// 4. The currently running executable
 fn resolve_runtime_binary() -> Result<PathBuf, Error> {
-    if let Ok(path) = env::var("OOO_RUNTIME_BIN") {
+    if let Ok(path) = env::var("YARO_RUNTIME_BIN") {
         let p = PathBuf::from(path);
         if p.is_file() {
             return Ok(p);
@@ -123,7 +123,7 @@ fn resolve_runtime_binary() -> Result<PathBuf, Error> {
     }
 
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let release_bin = manifest_dir.join("target/release/ooo");
+    let release_bin = manifest_dir.join("target/release/yaro");
     if release_bin.is_file() {
         return Ok(release_bin);
     }
@@ -154,7 +154,7 @@ fn try_build_release(manifest_dir: &Path) -> Result<PathBuf, Error> {
         });
     }
 
-    let bin = manifest_dir.join("target/release/ooo");
+    let bin = manifest_dir.join("target/release/yaro");
     if !bin.is_file() {
         return Err(Error {
             message: format!("release binary not found at {}", bin.display()),

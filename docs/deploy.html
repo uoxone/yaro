@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Deploy server · OOO Docs</title>
-  <meta name="description" content="OOO docs — build a production package and run it on a server with systemd, PM2, or a reverse proxy">
+  <title>Deploy server · Yaro Docs</title>
+  <meta name="description" content="Yaro docs — build a production package and run it on a server with systemd, PM2, or a reverse proxy">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="deploy">
   <div class="shell">
     <header class="mast">
       <a class="logo" href="index.html">
-        <span class="mark">OOO</span>
-        <span class="issue">V : 0.0.2</span>
+        <span class="mark">Yaro</span>
+        <span class="issue">V : 0.0.4</span>
       </a>
-      <div class="head">OOO Docs</div>
+      <div class="head">Yaro Docs</div>
       <button class="menu" id="menu" type="button">Menu</button>
       <button class="searchbtn" data-search type="button">Search <span class="arrow">↗</span></button>
     </header>
@@ -82,13 +82,13 @@
       <pre><code>server:
   host: "0.0.0.0"
   port: 8000</code></pre>
-      <p>Use <code>127.0.0.1</code> only when a reverse proxy on the same machine talks to OOO. See <a href="config.html">Configuration</a>.</p>
+      <p>Use <code>127.0.0.1</code> only when a reverse proxy on the same machine talks to Yaro. See <a href="config.html">Configuration</a>.</p>
 
       <h2>2. Build the package</h2>
       <p>From the project directory (or pass the path):</p>
-      <pre><code>ooo build
+      <pre><code>yaro build
 # or
-ooo build /path/to/my_project</code></pre>
+yaro build /path/to/my_project</code></pre>
       <p>On success:</p>
       <pre><code>Build succeeded → build/&lt;name&gt;</code></pre>
       <p>Layout (directory ≠ executable name alone):</p>
@@ -124,7 +124,7 @@ ooo build /path/to/my_project</code></pre>
       <h3>Option A — systemd (recommended)</h3>
       <p>Create <code>/etc/systemd/system/my_project.service</code>:</p>
       <pre><code>[Unit]
-Description=OOO my_project
+Description=Yaro my_project
 After=network.target
 
 [Service]
@@ -172,13 +172,13 @@ pm2 save</code></pre>
 
       <h3>Option C — screen / tmux (quick / temporary)</h3>
       <pre><code>cd /opt/my_project
-tmux new -s ooo
+tmux new -s yaro
 ./my_project
 # Detach: Ctrl+b then d</code></pre>
       <p>Fine for a short test. Prefer systemd or PM2 for real deployments.</p>
 
       <h2>6. Reverse proxy (optional)</h2>
-      <p>Put Nginx (or Caddy) in front for TLS and a public hostname. Example Nginx → OOO on localhost:</p>
+      <p>Put Nginx (or Caddy) in front for TLS and a public hostname. Example Nginx → Yaro on localhost:</p>
       <pre><code>server {
   listen 80;
   server_name example.com;
@@ -191,11 +191,11 @@ tmux new -s ooo
     proxy_set_header X-Forwarded-Proto $scheme;
   }
 }</code></pre>
-      <p>In that setup, keep OOO on <code>host: "127.0.0.1"</code> and open only port 80/443 publicly.</p>
+      <p>In that setup, keep Yaro on <code>host: "127.0.0.1"</code> and open only port 80/443 publicly.</p>
 
       <h2>Redeploy</h2>
       <ol>
-        <li>Build again: <code>ooo build</code></li>
+        <li>Build again: <code>yaro build</code></li>
         <li>Sync <code>build/&lt;name&gt;/</code> to the server</li>
         <li>Restart the process: <code>systemctl restart my_project</code> or <code>pm2 restart my_project</code></li>
       </ol>

@@ -1,7 +1,7 @@
 //! Integration tests for HTTP routing, views, and static files.
 
-use ooo::App;
-use ooo::http::{Request, Response, Server};
+use yaro::App;
+use yaro::http::{Request, Response, Server};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
@@ -58,7 +58,7 @@ fn demo_project_home_static_and_404() {
         home.to_ascii_lowercase()
             .contains("content-type: text/html; charset=utf-8")
     );
-    assert!(home.contains("<title>OOO</title>"));
+    assert!(home.contains("<title>Yaro</title>"));
     assert!(home.contains("<h1>"));
     assert!(!home.contains('Ø'));
 

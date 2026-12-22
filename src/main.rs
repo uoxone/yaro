@@ -1,5 +1,5 @@
-//! OOO CLI entry point.
+//! Yaro CLI entry point.
 
 fn main() {
-    ooo::cli::run();
+    yaro::cli::run();
 }

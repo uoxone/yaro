@@ -108,7 +108,7 @@ async fn serve_request(
     req: hyper::Request<Incoming>,
     handler: Handler,
 ) -> hyper::Response<Full<Bytes>> {
-    match to_ooo_request(req).await {
+    match to_yaro_request(req).await {
         Ok(req) => {
             let keep = req.keep_alive();
             let mut response = match tokio::task::spawn_blocking(move || {
@@ -131,7 +131,7 @@ async fn serve_request(
     }
 }
 
-async fn to_ooo_request(req: hyper::Request<Incoming>) -> Result<Request, RequestError> {
+async fn to_yaro_request(req: hyper::Request<Incoming>) -> Result<Request, RequestError> {
     let method = Method::parse(req.method().as_str()).ok_or_else(|| RequestError {
         message: format!("unsupported method: {}", req.method()),
         status: 405,
@@ -226,14 +226,14 @@ fn to_hyper_response(res: Response) -> hyper::Response<Full<Bytes>> {
         builder = builder.header("Content-Length", res.body.len().to_string());
     }
     if !has_server {
-        builder = builder.header("Server", "OOO");
+        builder = builder.header("Server", "Yaro");
     }
     builder
         .body(Full::new(Bytes::from(res.body)))
         .unwrap_or_else(|_| {
             hyper::Response::builder()
                 .status(500)
-                .header("Server", "OOO")
+                .header("Server", "Yaro")
                 .body(Full::new(Bytes::from_static(b"Internal Server Error")))
                 .expect("static 500 response")
         })

@@ -1,4 +1,7 @@
-//! OOO — high-performance full-stack web framework. HTTP is served with hyper.
+//! Yaro — full-stack web framework for Rust.
+//!
+//! YAML routes and views, HTML templates, static files, i18n, and a
+//! `create` / `run` / `build` CLI. HTTP/1.1 is served with hyper on Tokio.
 
 pub mod app;
 pub mod cli;

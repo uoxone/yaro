@@ -1,4 +1,4 @@
-# OOO Development Checklist
+# Yaro Development Checklist
 
 ## P0 — Core
 - [x] Architecture
@@ -20,9 +20,9 @@
 
 ## P2 — Developer Tools
 - [x] CLI
-- [x] Project Generator (`ooo create project`)
-- [x] Run Command (`ooo run`)
-- [x] Build Command (`ooo build`)
+- [x] Project Generator (`yaro create project`)
+- [x] Run Command (`yaro run`)
+- [x] Build Command (`yaro build`)
 - [x] Standalone Deployment
 
 ## P3 — Quality

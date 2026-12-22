@@ -3,17 +3,17 @@
 use std::collections::HashMap;
 use std::fs;
 use std::time::{SystemTime, UNIX_EPOCH};
-use ooo::http::error_page;
-use ooo::http::{Method, Request};
-use ooo::template::Engine;
-use ooo::App;
+use yaro::http::error_page;
+use yaro::http::{Method, Request};
+use yaro::template::Engine;
+use yaro::App;
 
 fn temp_root(tag: &str) -> std::path::PathBuf {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    std::env::temp_dir().join(format!("ooo_err_{}_{}", tag, nanos))
+    std::env::temp_dir().join(format!("yaro_err_{}_{}", tag, nanos))
 }
 
 fn write_project(root: &std::path::Path) {
@@ -56,7 +56,7 @@ fn default_pages_render_error_html_file() {
         assert!(!html.contains("{{ hint }}"));
         assert!(html.contains("Archivo Black"));
         assert!(html.contains("IBM Plex Mono"));
-        assert!(html.contains("class=\"mark\">OOO"));
+        assert!(html.contains("class=\"mark\">Yaro"));
         assert!(html.contains("--accent: #d6ff3f") || html.contains("--accent:#d6ff3f"));
         let res = error_page::html(status);
         assert_eq!(res.status, status);

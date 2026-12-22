@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Templates · OOO Docs</title>
-  <meta name="description" content="OOO docs — Templates">
+  <title>Templates · Yaro Docs</title>
+  <meta name="description" content="Yaro HTML templates support variables, includes, i18n, and Django-style extends and block.">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="templates">
   <div class="shell">
     <header class="mast">
       <a class="logo" href="index.html">
-        <span class="mark">OOO</span>
-        <span class="issue">V : 0.0.2</span>
+        <span class="mark">Yaro</span>
+        <span class="issue">V : 0.0.4</span>
       </a>
-      <div class="head">OOO Docs</div>
+      <div class="head">Yaro Docs</div>
       <button class="menu" id="menu" type="button">Menu</button>
       <button class="searchbtn" data-search type="button">Search <span class="arrow">↗</span></button>
     </header>
@@ -89,7 +89,7 @@
       <p>Django-style layout with <code>extends</code> and <code>block</code>. The child must put <code>{% extends %}</code> first; only blocks are kept from the child.</p>
       <pre><code>&lt;!-- template/base.html --&gt;
 &lt;html&gt;
-  &lt;title&gt;{% block title %}OOO{% endblock %}&lt;/title&gt;
+  &lt;title&gt;{% block title %}Yaro{% endblock %}&lt;/title&gt;
   &lt;body&gt;{% block body %}{% endblock %}&lt;/body&gt;
 &lt;/html&gt;
 

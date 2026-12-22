@@ -2,8 +2,8 @@
 
 use std::fs;
 use std::time::{SystemTime, UNIX_EPOCH};
-use ooo::cli::{create_project, write_scaffold};
-use ooo::Config;
+use yaro::cli::{create_project, write_scaffold};
+use yaro::Config;
 
 #[test]
 fn create_full_scaffold() {
@@ -11,7 +11,7 @@ fn create_full_scaffold() {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let name = format!("ooo_scaffold_{}", nanos);
+    let name = format!("yaro_scaffold_{}", nanos);
     let base = std::env::temp_dir().join(&name);
     write_scaffold(&base).unwrap();
 
@@ -26,7 +26,7 @@ fn create_full_scaffold() {
     assert_eq!(cfg.server.port, 8000);
     assert_eq!(cfg.routes[0].view, "home");
     let home = fs::read_to_string(base.join("template/home.html")).unwrap();
-    assert!(home.contains("Welcome to OOO"));
+    assert!(home.contains("Welcome to Yaro"));
     assert!(!home.contains("lang="));
     assert!(!home.contains("{% t"));
 
@@ -39,7 +39,7 @@ fn refuse_existing_path() {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let parent = std::env::temp_dir().join(format!("ooo_parent_{}", nanos));
+    let parent = std::env::temp_dir().join(format!("yaro_parent_{}", nanos));
     fs::create_dir_all(&parent).unwrap();
     let name = "already_here";
     fs::create_dir(parent.join(name)).unwrap();

@@ -5,17 +5,17 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
-use ooo::config::{RouteConfig, ServerConfig, StaticConfig, TemplateConfig, ViewConfig};
-use ooo::i18n::I18nConfig;
-use ooo::view::ViewRenderer;
-use ooo::Config;
+use yaro::config::{RouteConfig, ServerConfig, StaticConfig, TemplateConfig, ViewConfig};
+use yaro::i18n::I18nConfig;
+use yaro::view::ViewRenderer;
+use yaro::Config;
 
 fn project() -> (PathBuf, Arc<Config>) {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let root = std::env::temp_dir().join(format!("ooo_view_{}", nanos));
+    let root = std::env::temp_dir().join(format!("yaro_view_{}", nanos));
     fs::create_dir_all(root.join("template")).unwrap();
     fs::write(
         root.join("template/home.html"),
@@ -62,10 +62,10 @@ fn render_view_with_context() {
     let (root, cfg) = project();
     let views = ViewRenderer::new(cfg).unwrap();
     let mut ctx = HashMap::new();
-    ctx.insert("title".into(), "OOO".into());
+    ctx.insert("title".into(), "Yaro".into());
     let res = views.render("home", &ctx, "en").unwrap();
     assert_eq!(res.status, 200);
-    assert_eq!(String::from_utf8_lossy(&res.body), "<h1>Welcome OOO</h1>");
+    assert_eq!(String::from_utf8_lossy(&res.body), "<h1>Welcome Yaro</h1>");
     let _ = fs::remove_dir_all(&root);
 }
 

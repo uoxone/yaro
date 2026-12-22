@@ -10,7 +10,7 @@
         "rust",
         "framework"
       ],
-      "summary": "OOO is a full-stack web framework in Rust. HTTP is served with hyper. Chat: t.me/ooo_framework.",
+      "summary": "Yaro is a full-stack web framework for Rust. YAML routes, HTML templates, static files, i18n, and a create/run/build CLI. Chat: t.me/ooo_framework.",
       "section": "Start"
     },
     {
@@ -23,7 +23,7 @@
         "cli",
         "setup"
       ],
-      "summary": "Install the OOO CLI with cargo and verify the version.",
+      "summary": "Install the Yaro CLI with cargo install yaro and verify the version.",
       "section": "Start"
     },
     {
@@ -176,7 +176,7 @@
         "build",
         "commands"
       ],
-      "summary": "Bare ooo summary, ooo -h, create, run, and build commands.",
+      "summary": "Bare yaro summary, yaro -h, create, run, and build commands.",
       "section": "Tools"
     },
     {
@@ -189,7 +189,7 @@
         "production",
         "executable"
       ],
-      "summary": "ooo build prints Build succeeded → build/<name>/; package with ./<name>.",
+      "summary": "yaro build prints Build succeeded → build/<name>/; package with ./<name>.",
       "section": "Tools"
     },
     {
@@ -204,7 +204,7 @@
         "nginx",
         "production"
       ],
-      "summary": "Build with ooo build, copy the package, run with systemd, PM2, or a reverse proxy.",
+      "summary": "Build with yaro build, copy the package, run with systemd, PM2, or a reverse proxy.",
       "section": "Tools"
     },
     {

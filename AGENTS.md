@@ -1,11 +1,11 @@
-# AGENTS.md — OOO
+# AGENTS.md — Yaro
 
 Rules for every AI coding agent (Cursor, Claude, Freebuff, Codex, Windsurf, etc.).
 Follow these before writing or editing code.
 
 ## Mission
 
-OOO is a **high-performance full-stack web framework in pure Rust**.
+Yaro is a **high-performance full-stack web framework in pure Rust**.
 
 - Default: stdlib + custom code. Add a crate only when the human explicitly allows it
 - YAML config, custom HTTP / router / templates / CLI
@@ -14,7 +14,7 @@ OOO is a **high-performance full-stack web framework in pure Rust**.
 ## Hard constraints
 
 1. **Crates follow the human.** Default is no external dependencies: keep `Cargo.toml` `[dependencies]` empty and use stdlib + custom code. Add, keep, or remove a crate only when the human says so in the current task (for example: use this library / do not use libraries / I allow this crate / I do not allow this crate). Do not add a crate on your own.
-2. **Do not break the scaffold project shape** used by `ooo create project` and app development:
+2. **Do not break the scaffold project shape** used by `yaro create project` and app development:
 
 ```text
 my_project/
@@ -91,9 +91,9 @@ fn mime_from_path(path: &Path) -> &'static str { /* extension match */ }
 
 Keep these commands working and documented:
 
-- `ooo create project <name>`
-- `ooo run [dir]`
-- `ooo build [dir]`
+- `yaro create project <name>`
+- `yaro run [dir]`
+- `yaro build [dir]`
 
 Production layout (directory ≠ binary):
 

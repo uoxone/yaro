@@ -1,6 +1,6 @@
 //! HTTP server accept/serve tests.
 
-use ooo::http::{Handler, Response, Server};
+use yaro::http::{Handler, Response, Server};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;

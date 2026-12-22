@@ -3,14 +3,14 @@
 use std::fs;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
-use ooo::Config;
+use yaro::Config;
 
 fn temp_project() -> PathBuf {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let dir = std::env::temp_dir().join(format!("ooo_config_test_{}", nanos));
+    let dir = std::env::temp_dir().join(format!("yaro_config_test_{}", nanos));
     fs::create_dir_all(&dir).unwrap();
     fs::write(
         dir.join("config.yml"),
@@ -66,7 +66,7 @@ fn reject_missing_config() {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let dir = std::env::temp_dir().join(format!("ooo_config_missing_{}", nanos));
+    let dir = std::env::temp_dir().join(format!("yaro_config_missing_{}", nanos));
     fs::create_dir_all(&dir).unwrap();
     let err = Config::load(&dir).unwrap_err();
     assert!(err.message.contains("config.yml"));

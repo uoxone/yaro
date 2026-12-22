@@ -1,9 +1,9 @@
 ---
-description: OOO core agent rules — crates only with human permission, tests, docs, scaffold shape, performance
+description: Yaro core agent rules — crates only with human permission, tests, docs, scaffold shape, performance
 alwaysApply: true
 ---
 
-# OOO
+# Yaro
 
 Read and obey root `AGENTS.md` on every task.
 

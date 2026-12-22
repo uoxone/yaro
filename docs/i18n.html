@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Internationalization · OOO Docs</title>
-  <meta name="description" content="OOO docs — Internationalization (i18n)">
+  <title>Internationalization · Yaro Docs</title>
+  <meta name="description" content="Optional Yaro locales in YAML, with path prefixes such as /en and /fa.">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="i18n">
   <div class="shell">
     <header class="mast">
       <a class="logo" href="index.html">
-        <span class="mark">OOO</span>
-        <span class="issue">V : 0.0.2</span>
+        <span class="mark">Yaro</span>
+        <span class="issue">V : 0.0.4</span>
       </a>
-      <div class="head">OOO Docs</div>
+      <div class="head">Yaro Docs</div>
       <button class="menu" id="menu" type="button">Menu</button>
       <button class="searchbtn" data-search type="button">Search <span class="arrow">↗</span></button>
     </header>
@@ -75,7 +75,7 @@
       <article class="article">
 
       <h1>Internationalization</h1>
-      <p>Optional. <code>ooo create project</code> does not add locales — you opt in when you need them. Catalogs are YAML; URLs use a path prefix (<code>/en</code>, <code>/fa/about</code>), the structure Google recommends for multilingual sites (not <code>?lang=</code>).</p>
+      <p>Optional. <code>yaro create project</code> does not add locales — you opt in when you need them. Catalogs are YAML; URLs use a path prefix (<code>/en</code>, <code>/fa/about</code>), the structure Google recommends for multilingual sites (not <code>?lang=</code>).</p>
 
       <h2>Opt in</h2>
       <pre><code># config.yml (optional section)
@@ -86,7 +86,7 @@ i18n:
 ├── en.yml
 └── fa.yml</code></pre>
       <pre><code># locale/en.yml
-welcome: Welcome to OOO
+welcome: Welcome to Yaro
 hello: Hello, {name}
 nav:
   home: Home</code></pre>
@@ -121,7 +121,7 @@ nav:
         <li><code>{{ locale_prefix }}</code> — e.g. <code>/fa</code> when catalogs exist</li>
         <li><code>{{ path }}</code> — logical path after stripping the locale prefix</li>
       </ul>
-      <p>Responses set <code>Content-Language</code>. <code>ooo build</code> copies <code>locale/</code> when present.</p>
+      <p>Responses set <code>Content-Language</code>. <code>yaro build</code> copies <code>locale/</code> when present.</p>
 
       </article>
     </main>

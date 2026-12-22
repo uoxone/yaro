@@ -1,7 +1,7 @@
 //! Router resolution tests.
 
-use ooo::config::RouteConfig;
-use ooo::Router;
+use yaro::config::RouteConfig;
+use yaro::Router;
 
 fn sample() -> Router {
     Router::new(vec![

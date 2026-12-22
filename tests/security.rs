@@ -1,7 +1,7 @@
 //! Security tests: path traversal, malformed HTTP, header limits.
 
-use ooo::App;
-use ooo::http::{Request, Server};
+use yaro::App;
+use yaro::http::{Request, Server};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
@@ -120,7 +120,7 @@ fn response_includes_server_header_not_stack_trace() {
         b"GET /no-such HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n",
     );
     assert!(res.contains("404"));
-    assert!(res.to_ascii_lowercase().contains("server: ooo"));
+    assert!(res.to_ascii_lowercase().contains("server: yaro"));
     assert!(!res.to_lowercase().contains("panic"));
     assert!(!res.contains("unwrap"));
     server.stop();

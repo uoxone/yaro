@@ -1,4 +1,4 @@
-//! `ooo create project <name>` — scaffold a new OOO project.
+//! `yaro create project <name>` — scaffold a new Yaro project.
 
 use super::{validate_project_name, Error};
 use std::fs;
@@ -30,11 +30,11 @@ const HOME_HTML: &str = r#"<!DOCTYPE html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OOO</title>
+    <title>Yaro</title>
     <link rel="stylesheet" href="/public/css/style.css">
 </head>
 <body>
-    <h1>Welcome to OOO</h1>
+    <h1>Welcome to Yaro</h1>
     <p>Edit template/home.html to get started.</p>
 </body>
 </html>
@@ -46,7 +46,7 @@ const STYLE_CSS: &str = r#"body {
 }
 "#;
 
-/// Create a new project directory with the standard OOO layout.
+/// Create a new project directory with the standard Yaro layout.
 pub fn create_project(name: &str) -> Result<PathBuf, Error> {
     validate_project_name(name)?;
     let root = PathBuf::from(name);
