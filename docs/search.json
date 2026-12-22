@@ -10,7 +10,7 @@
         "rust",
         "framework"
       ],
-      "summary": "Yaro is a full-stack web framework for Rust. YAML routes, HTML templates, static files, i18n, and a create/run/build CLI. Chat: t.me/ooo_framework.",
+      "summary": "Yaro is a full-stack web framework for Rust. YAML routes, HTML templates, static files, i18n, and a create/run/build CLI. Chat: t.me/yaro_framework.",
       "section": "Start"
     },
     {

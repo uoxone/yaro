@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" role="img" aria-label="Yaro">
+  <title>Yaro</title>
+  <rect x="16" y="16" width="128" height="128" fill="#0a0a0a"/>
+  <rect x="6" y="6" width="128" height="128" fill="#d6ff3f" stroke="#0a0a0a" stroke-width="7"/>
+  <path d="M20.00 24.00 L48.00 24.00 L70.00 58.00 L92.00 24.00 L120.00 24.00 L84.00 70.00 L84.00 116.00 L56.00 116.00 L56.00 70.00 Z" fill="#0a0a0a"/>
+</svg>
